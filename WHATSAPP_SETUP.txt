@@ -1,0 +1,44 @@
+CHEZ KETCHUP — ENVOI AUTOMATIQUE DU REÇU PDF PAR WHATSAPP
+
+FICHIERS À REMPLACER / AJOUTER À LA RACINE DU DÉPÔT
+- app/main.py (remplacer)
+- static/admin.js (remplacer)
+- .env.example (remplacer comme modèle, ne pas téléverser de secrets)
+
+AUCUNE modification HTML/CSS n'est nécessaire pour le déclenchement automatique.
+
+CONFIGURATION RENDER (Environment)
+WHATSAPP_ACCESS_TOKEN : jeton système Meta valide
+WHATSAPP_PHONE_NUMBER_ID : ID du numéro professionnel expéditeur
+WHATSAPP_API_VERSION : version Graph API prise en charge par Meta (ex. v27.0)
+WHATSAPP_RECEIPT_TEMPLATE : nom exact du modèle approuvé (défaut chez_ketchup_receipt)
+WHATSAPP_RECEIPT_LANGUAGE : code de langue exact du modèle (défaut fr)
+WHATSAPP_WEBHOOK_VERIFY_TOKEN : secret aléatoire défini aussi dans Meta Webhooks
+PUBLIC_BASE_URL : https://chez-ketchup-dakar.onrender.com
+
+MODÈLE META À CRÉER ET FAIRE APPROUVER
+Nom : chez_ketchup_receipt
+Catégorie : UTILITY
+Langue : French (fr) — utiliser exactement le code retourné par WhatsApp Manager
+En-tête : DOCUMENT
+Corps : Bonjour {{1}}, votre paiement pour la commande {{2}} de {{3}} est confirmé. Votre reçu officiel est joint. Merci pour votre confiance — Chez Ketchup.
+Exemples des variables : Awa / CK-000123 / 5 000 FCFA
+Le modèle doit être approuvé avant tout envoi hors fenêtre de service client.
+
+FONCTIONNEMENT
+- Lors du passage d'un paiement de non payé/à vérifier à payé, l'application tente une seule fois l'envoi automatique.
+- Les envois sont consignés dans la nouvelle table whatsapp_receipt_deliveries créée automatiquement par SQLAlchemy create_all.
+- En cas d'échec, l'administrateur peut utiliser l'endpoint authentifié POST /api/admin/orders/{id}/send-receipt-whatsapp pour relancer.
+- Le PDF est servi depuis PUBLIC_BASE_URL via une URL signée. Meta doit pouvoir télécharger cette URL HTTPS sans authentification.
+
+WEBHOOK META
+URL de rappel : https://chez-ketchup-dakar.onrender.com/webhooks/whatsapp
+Vérification : GET avec hub.mode, hub.verify_token, hub.challenge (FastAPI reçoit normalement les alias hub.mode etc.; voir note ci-dessous).
+Souscrire au champ messages pour recevoir les statuts.
+
+SÉCURITÉ / TEST
+- Ne jamais mettre le jeton dans GitHub, HTML ou JavaScript.
+- Collecter le consentement WhatsApp du client au moment de la commande.
+- Tester d'abord avec un numéro destinataire autorisé et un vrai paiement de test validé manuellement.
+- Un succès API signifie accepté par Meta, pas nécessairement livré : vérifier le statut dans WhatsApp Manager / Webhooks.
+- Ce correctif ne prouve pas que le compte Meta est configuré ni que le modèle est approuvé.
