@@ -1,11 +1,13 @@
 import os, io, qrcode, hmac, hashlib, json, urllib.request, urllib.error
 from pathlib import Path
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse, FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from sqlalchemy import select, func, String, Integer, DateTime, Text
+from sqlalchemy.orm import Mapped, mapped_column
+from datetime import datetime
 from dotenv import load_dotenv
 from .database import Base, engine, get_db
 from .models import Product, Order, OrderItem, Reservation, RestaurantTable
@@ -15,6 +17,17 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 load_dotenv()
+
+class WhatsAppReceiptDelivery(Base):
+    """Suivi idempotent de l'envoi du reçu WhatsApp pour chaque commande."""
+    __tablename__ = "whatsapp_receipt_deliveries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(30), default="pending")
+    message_id: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Chez Ketchup API", version="1.0.0", description="API du menu QR et des commandes Chez Ketchup")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
@@ -40,14 +53,6 @@ def seed_data():
             ("Soupou Kandia","Sauce au gombo et poisson, accompagnée de riz.","Plats sénégalais",5000,"/static/assets/food/soupou-kandia.webp"),
             ("Yassa Dieune","Poisson et sauce aux oignons, citron et moutarde.","Plats sénégalais",4500,"/static/assets/food/yassa-dieune.webp"),
             ("Thiébou Diaga","Riz au poisson avec une garniture généreuse.","Plats sénégalais",5500,"/static/assets/food/thiebou-diaga.webp"),
-            ("Steak de bœuf et frites","Pièces de bœuf accompagnées de frites et de crudités.","Dîner & grillades",5000,"/static/assets/food/steak-frites.webp"),
-            ("Mafé poisson","Poisson servi avec une sauce onctueuse à l’arachide et du riz.","Plats sénégalais",5000,"/static/assets/food/mafe-poisson.webp"),
-            ("Yassa poisson — plateau","Poisson accompagné de riz, d’oignons citronnés et de garnitures.","Plats sénégalais",6000,"/static/assets/food/yassa-poisson-plateau.webp"),
-            ("Petit plat maison","Assortiment du jour avec riz, poisson et accompagnements selon disponibilité.","Plats sénégalais",3500,"/static/assets/food/petit-plat.webp"),
-            ("Caldou maison","Poisson servi avec une sauce citronnée et des légumes.","Plats sénégalais",5000,"/static/assets/food/caldou-maison.webp"),
-            ("Poisson braisé — plateau","Poisson grillé, riz et accompagnements maison.","Dîner & grillades",6500,"/static/assets/food/poisson-braise-plateau.webp"),
-            ("Filet de poisson grillé","Filet de poisson grillé, citron et accompagnement.","Dîner & grillades",5500,"/static/assets/food/filet-poisson-grille.webp"),
-            ("Riz et sauce maison","Riz accompagné d’une sauce mijotée et de garnitures.","Plats sénégalais",4000,"/static/assets/food/riz-sauce-maison.webp"),
             ("Mafé viande","Sauce à l'arachide, viande et légumes, avec riz.","Plats sénégalais",4500,"https://images.unsplash.com/photo-1547592180-85f173990554?w=900"),
             ("Yassa Poulet","Poulet mariné au citron et aux oignons, servi avec du riz.","Plats sénégalais",4500,"https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=900"),
             ("Caldou","Poisson mijoté dans une sauce légère aux légumes et citron.","Plats sénégalais",5000,"https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=900"),
@@ -79,11 +84,6 @@ def seed_data():
             if name not in existing_names:
                 db.add(Product(name=name, description=description, category=category,
                                price=price, image_url=image_url, available=True))
-            else:
-                # Actualiser les images et descriptions des nouveaux plats sans toucher aux prix déjà validés.
-                current = db.scalar(select(Product).where(Product.name == name))
-                if current and name in {"Caldou", "Mafé viande"}:
-                    pass
         # Retirer les anciens exemples de la première maquette.
         for old in db.scalars(select(Product).where(Product.name.in_(
             ["Dibi mouton", "Poulet braisé", "Yassa poulet", "Brochettes", "Thiéboudienne"]
@@ -172,8 +172,17 @@ def update_payment_status(order_id:int, payload:PaymentStatusUpdate, _:str=Depen
     if payload.payment_status not in allowed: raise HTTPException(400,"Statut de paiement invalide")
     order=db.get(Order,order_id)
     if not order: raise HTTPException(404,"Commande introuvable")
-    order.payment_status=payload.payment_status; db.commit(); db.refresh(order)
-    return order_out(order)
+    previous_status = order.payment_status
+    order.payment_status=payload.payment_status
+    db.commit(); db.refresh(order)
+    delivery_result = None
+    # Envoi automatique uniquement lors de la première transition vers "paye".
+    if payload.payment_status == "paye" and previous_status != "paye":
+        delivery_result = send_receipt_document(order, db, retry=False)
+    result = order_out(order)
+    if delivery_result:
+        result["whatsapp_receipt"] = delivery_result
+    return result
 
 @app.get("/api/admin/orders/{order_id}/receipt-link")
 def admin_receipt_link(order_id:int, _:str=Depends(require_admin), db:Session=Depends(get_db)):
@@ -186,54 +195,117 @@ def admin_receipt_link(order_id:int, _:str=Depends(require_admin), db:Session=De
     return {"receipt_number":f"CK-{order.id:06d}","url":url,"whatsapp":f"https://wa.me/{''.join(c for c in order.phone if c.isdigit())}?text="+__import__('urllib.parse').parse.quote(f"Bonjour {order.customer_name}, voici votre reçu Chez Ketchup : {url}")}
 
 
-@app.post("/api/admin/orders/{order_id}/send-receipt-whatsapp")
-def send_receipt_whatsapp(order_id:int, _:str=Depends(require_admin), db:Session=Depends(get_db)):
-    """Envoie le reçu PDF comme document via WhatsApp Business Cloud API."""
-    order=db.get(Order,order_id)
-    if not order:
-        raise HTTPException(404,"Commande introuvable")
-    if order.payment_status != "paye":
-        raise HTTPException(409,"Validez d'abord le paiement avant l'envoi du reçu")
-    access_token=os.getenv("WHATSAPP_ACCESS_TOKEN","").strip()
-    phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID","").strip()
-    api_version=os.getenv("WHATSAPP_API_VERSION","v22.0").strip()
+
+def normalize_whatsapp_phone(raw_phone: str) -> str:
+    digits = "".join(c for c in (raw_phone or "") if c.isdigit())
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if len(digits) == 9:
+        digits = "221" + digits
+    if not digits.startswith("221") or len(digits) != 12:
+        raise HTTPException(400, "Numéro WhatsApp invalide. Saisissez le numéro sénégalais avec ou sans +221.")
+    return digits
+
+
+def send_receipt_document(order: Order, db: Session, retry: bool = False):
+    """Envoi d'un modèle WhatsApp Utility avec reçu PDF en en-tête document.
+
+    Le modèle doit être approuvé dans WhatsApp Manager avec un HEADER DOCUMENT
+    et les variables BODY {{1}} nom, {{2}} numéro reçu, {{3}} montant.
+    """
+    access_token = os.getenv("WHATSAPP_ACCESS_TOKEN", "").strip()
+    phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip()
+    api_version = os.getenv("WHATSAPP_API_VERSION", "v27.0").strip()
+    template_name = os.getenv("WHATSAPP_RECEIPT_TEMPLATE", "chez_ketchup_receipt").strip()
+    template_language = os.getenv("WHATSAPP_RECEIPT_LANGUAGE", "fr").strip()
     if not access_token or not phone_number_id:
-        raise HTTPException(503,"WhatsApp Business Cloud API n'est pas configurée. Ajoutez WHATSAPP_ACCESS_TOKEN et WHATSAPP_PHONE_NUMBER_ID dans Render.")
-    recipient="".join(c for c in (order.phone or "") if c.isdigit())
-    if recipient.startswith("00"):
-        recipient=recipient[2:]
-    if len(recipient)==9:
-        recipient="221"+recipient
-    if not recipient.startswith("221") or len(recipient)!=12:
-        raise HTTPException(400,"Numéro client invalide. Utilisez un numéro sénégalais au format +221XXXXXXXXX.")
-    base=os.getenv("PUBLIC_BASE_URL","https://chez-ketchup-dakar.onrender.com").rstrip("/")
-    token=receipt_signature(order.id)
-    pdf_url=f"{base}/api/receipts/{order.id}.pdf?token={token}"
-    payload={
-        "messaging_product":"whatsapp",
-        "recipient_type":"individual",
-        "to":recipient,
-        "type":"document",
-        "document":{
-            "link":pdf_url,
-            "filename":f"Recu_Chez_Ketchup_CK-{order.id:06d}.pdf",
-            "caption":f"Bonjour {order.customer_name}, voici votre reçu Chez Ketchup. Merci pour votre confiance !"
-        }
-    }
-    url=f"https://graph.facebook.com/{api_version}/{phone_number_id}/messages"
-    req=urllib.request.Request(url,data=json.dumps(payload).encode("utf-8"),headers={
-        "Authorization":f"Bearer {access_token}",
-        "Content-Type":"application/json"
-    },method="POST")
+        return {"status": "not_configured", "detail": "Cloud API non configurée dans Render."}
+    if not os.getenv("PUBLIC_BASE_URL", "").startswith("https://"):
+        return {"status": "failed", "detail": "PUBLIC_BASE_URL doit être une URL HTTPS publique."}
+
+    delivery = db.scalar(select(WhatsAppReceiptDelivery).where(WhatsAppReceiptDelivery.order_id == order.id))
+    if delivery and delivery.status in {"sent", "delivered", "read"} and not retry:
+        return {"status": delivery.status, "message_id": delivery.message_id}
+    if not delivery:
+        delivery = WhatsAppReceiptDelivery(order_id=order.id, status="pending")
+        db.add(delivery); db.commit(); db.refresh(delivery)
+
     try:
-        with urllib.request.urlopen(req,timeout=20) as response:
-            result=json.loads(response.read().decode("utf-8"))
+        recipient = normalize_whatsapp_phone(order.phone)
+        receipt_token = receipt_signature(order.id)
+        base = os.getenv("PUBLIC_BASE_URL").rstrip("/")
+        pdf_url = f"{base}/api/receipts/{order.id}.pdf?token={receipt_token}"
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": recipient,
+            "type": "template",
+            "template": {
+                "name": template_name,
+                "language": {"code": template_language},
+                "components": [
+                    {"type": "header", "parameters": [{"type": "document", "document": {
+                        "link": pdf_url,
+                        "filename": f"Recu_Chez_Ketchup_CK-{order.id:06d}.pdf"
+                    }}]},
+                    {"type": "body", "parameters": [
+                        {"type": "text", "text": order.customer_name or "Client"},
+                        {"type": "text", "text": f"CK-{order.id:06d}"},
+                        {"type": "text", "text": f"{order.total:,}".replace(",", " ") + " FCFA"}
+                    ]}
+                ]
+            }
+        }
+        request = urllib.request.Request(
+            f"https://graph.facebook.com/{api_version}/{phone_number_id}/messages",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=25) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        message_id = (result.get("messages") or [{}])[0].get("id")
+        delivery.status = "sent"; delivery.message_id = message_id; delivery.error = None
+        db.commit()
+        return {"status": "sent", "message_id": message_id}
     except urllib.error.HTTPError as exc:
-        detail=exc.read().decode("utf-8","replace")
-        raise HTTPException(502,f"Échec WhatsApp Business : {detail[:700]}")
+        detail = exc.read().decode("utf-8", "replace")[:1200]
+        delivery.status = "failed"; delivery.error = detail; db.commit()
+        return {"status": "failed", "detail": detail}
     except Exception as exc:
-        raise HTTPException(502,f"Impossible de joindre WhatsApp Business : {str(exc)[:300]}")
-    return {"message":"Reçu PDF envoyé au client sur WhatsApp.","message_id":(result.get("messages") or [{}])[0].get("id"),"receipt_number":f"CK-{order.id:06d}"}
+        delivery.status = "failed"; delivery.error = str(exc)[:1200]; db.commit()
+        return {"status": "failed", "detail": str(exc)[:500]}
+
+
+@app.post("/api/admin/orders/{order_id}/send-receipt-whatsapp")
+def retry_receipt_whatsapp(order_id: int, _: str = Depends(require_admin), db: Session = Depends(get_db)):
+    """Relance manuelle uniquement si l'envoi automatique a échoué."""
+    order = db.get(Order, order_id)
+    if not order:
+        raise HTTPException(404, "Commande introuvable")
+    if order.payment_status != "paye":
+        raise HTTPException(409, "Validez d'abord le paiement")
+    result = send_receipt_document(order, db, retry=True)
+    if result.get("status") == "failed":
+        raise HTTPException(502, result.get("detail", "Échec de l'envoi WhatsApp"))
+    return {"message": "Envoi WhatsApp traité.", **result}
+
+
+@app.get("/webhooks/whatsapp")
+def verify_whatsapp_webhook(hub_mode: str = Query(default=None, alias="hub.mode"), hub_verify_token: str = Query(default=None, alias="hub.verify_token"), hub_challenge: str = Query(default=None, alias="hub.challenge")):
+    expected = os.getenv("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "")
+    if hub_mode == "subscribe" and expected and hmac.compare_digest(hub_verify_token or "", expected):
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse(hub_challenge or "")
+    raise HTTPException(403, "Vérification webhook refusée")
+
+
+@app.post("/webhooks/whatsapp")
+async def whatsapp_webhook(payload: dict):
+    # Meta reçoit les statuts sent/delivered/read/failed. On journalise la réception;
+    # le suivi détaillé peut être relié au message_id dans une évolution ultérieure.
+    return {"received": True}
+
 
 def receipt_signature(order_id:int):
     secret=os.getenv("SECRET_KEY","dev-only-change-me").encode()
