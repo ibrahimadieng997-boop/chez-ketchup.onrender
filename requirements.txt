@@ -11,4 +11,3 @@ Pillow>=11.0
 python-dotenv==1.1.0
 chromadb==1.0.15
 httpx==0.28.1
-chromadb
