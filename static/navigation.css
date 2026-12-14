@@ -1,0 +1,10 @@
+/* CHEZ KETCHUP - Navigation responsive */
+.ck-site-header{position:sticky;top:0;z-index:1000;width:100%;min-height:82px;padding:12px 5%;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#171411;border-bottom:1px solid rgba(212,170,91,.25);box-shadow:0 5px 25px rgba(0,0,0,.15)}
+.ck-site-logo{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-size:17px;font-weight:700;letter-spacing:1px}
+.ck-site-logo img{width:48px;height:48px;object-fit:cover;border-radius:50%}
+.ck-site-logo b{color:#d7ad62}.ck-site-logo small{display:block;margin-top:4px;font-size:9px;letter-spacing:1.5px;color:#c5b9a8}
+.ck-site-nav{display:flex;align-items:center;gap:25px}.ck-site-link{color:#eee7dc;text-decoration:none;font-size:13px;font-weight:600;transition:color .2s}.ck-site-link:hover,.ck-site-link.is-active{color:#d7ad62}
+.ck-site-actions{display:flex;align-items:center;gap:12px}.ck-site-language{display:flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid rgba(215,173,98,.5);border-radius:8px;color:#fff}.ck-site-language select{max-width:125px;border:0;outline:0;color:#fff;background:transparent;font-size:12px;cursor:pointer}.ck-site-language select option{color:#171411;background:#fff}
+.ck-site-menu-toggle{display:none;border:1px solid #d7ad62;border-radius:8px;padding:9px 13px;color:#d7ad62;background:transparent;font-size:22px;cursor:pointer}
+@media(max-width:900px){.ck-site-header{flex-wrap:wrap;padding:12px 4%}.ck-site-menu-toggle{display:block}.ck-site-nav{display:none;position:absolute;top:100%;left:0;right:0;padding:22px;flex-direction:column;align-items:flex-start;gap:20px;background:#171411;border-top:1px solid rgba(215,173,98,.2)}.ck-site-nav.is-open{display:flex}.ck-site-actions{margin-left:auto}}
+@media(max-width:480px){.ck-site-logo{font-size:14px}.ck-site-logo img{width:40px;height:40px}.ck-site-language{padding:7px}.ck-site-language select{max-width:95px}}
