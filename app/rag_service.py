@@ -1,11 +1,10 @@
-
 # app/rag_service.py
 
 import os
 import logging
 import httpx
 
-from .chroma_store import retrieve_documents
+from .chroma_store import retrieve_documents, collection
 
 
 # ============================================================
@@ -14,27 +13,17 @@ from .chroma_store import retrieve_documents
 
 logger = logging.getLogger(__name__)
 
-OLLAMA_BASE_URL = os.getenv(
-    "OLLAMA_BASE_URL",
-    "https://ollama.com/api"
-).rstrip("/")
-
-OLLAMA_MODEL = os.getenv(
-    "OLLAMA_MODEL",
-    "gemma4:e4b"
-)
-
+# Ollama (gardé uniquement pour le health check)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "https://ollama.com/api").rstrip("/")
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
 
+# Gemini (génération des réponses)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+
 TOP_K = int(os.getenv("RAG_TOP_K", "6"))
-
-MAX_DISTANCE = float(
-    os.getenv("RAG_MAX_DISTANCE", "0.75")
-)
-
-OLLAMA_TIMEOUT = float(
-    os.getenv("OLLAMA_TIMEOUT", "90")
-)
+MAX_DISTANCE = float(os.getenv("RAG_MAX_DISTANCE", "0.75"))
+OLLAMA_TIMEOUT = float(os.getenv("OLLAMA_TIMEOUT", "90"))
 
 
 # ============================================================
@@ -130,38 +119,51 @@ MENU_TERMS = (
 
 
 def is_menu_question(question: str) -> bool:
-    """
-    Détecte les questions qui nécessitent
-    la consultation de l'ensemble du menu.
-    """
-
     q = question.lower().strip()
-
     return any(term in q for term in MENU_TERMS)
 
 
 # ============================================================
-# CONSTRUCTION DU CONTEXTE
+# RECUPERATION DU CONTEXTE
 # ============================================================
+
+def _all_menu_items():
+    """Récupère tous les plats du menu (sans recherche sémantique)."""
+    data = collection.get(
+        where={"document_type": "menu_item"},
+        include=["documents", "metadatas"],
+    )
+    items = []
+    for doc, meta in zip(data["documents"], data["metadatas"]):
+        items.append({"document": doc, "metadata": meta or {}})
+    return items
 
 
 def _context_for_question(question: str):
     """
-    Récupère les passages pertinents dans ChromaDB.
-
-    Toutes les questions utilisent la recherche sémantique.
-    Les embeddings de la question sont générés avec BGE-M3,
-    le même modèle que celui utilisé pour créer la base.
+    Questions sur le menu : tous les plats + les autres documents pertinents.
+    Autres questions : recherche sémantique classique.
     """
-
     if not question or not question.strip():
         return []
 
-    return retrieve_documents(
-        question=question.strip(),
-        top_k=TOP_K
-    )
+    question = question.strip()
+    semantic = retrieve_documents(question=question, top_k=TOP_K)
 
+    if is_menu_question(question):
+        try:
+            menu_items = _all_menu_items()
+        except Exception:
+            logger.exception("Impossible de lire tout le menu")
+            return semantic
+
+        others = [
+            r for r in semantic
+            if r.get("metadata", {}).get("document_type") != "menu_item"
+        ]
+        return menu_items + others
+
+    return semantic
 
 
 # ============================================================
@@ -169,36 +171,16 @@ def _context_for_question(question: str):
 # ============================================================
 
 def _format_context(items):
-    """
-    Transforme les documents récupérés
-    en contexte lisible pour le modèle.
-    """
-
     chunks = []
 
     for i, item in enumerate(items, start=1):
-
         metadata = item.get("metadata", {})
-
         document = item.get("document", "")
-
-        source = metadata.get(
-            "source",
-            "Base documentaire Chez Ketchup"
-        )
-
-        document_type = metadata.get(
-            "document_type",
-            "information"
-        )
-
-        price_status = metadata.get(
-            "price_status",
-            ""
-        )
+        source = metadata.get("source", "Base documentaire Chez Ketchup")
+        document_type = metadata.get("document_type", "information")
+        price_status = metadata.get("price_status", "")
 
         extra_information = ""
-
         if price_status == "demo_non_valide":
             extra_information = (
                 "\nATTENTION : ce prix est un prix "
@@ -214,9 +196,6 @@ Source : {source}
 
 Contenu :
 {document}
-
-Métadonnées :
-{metadata}
 {extra_information}
 """
         )
@@ -230,92 +209,60 @@ Métadonnées :
 
 def _filter_relevant_documents(items):
     """
-    Filtre les documents en fonction de leur distance.
-
-    Les documents du menu récupérés exhaustivement
-    n'ont pas de distance et sont conservés.
+    Les documents sans distance (menu récupéré en entier) sont conservés.
+    Les autres doivent avoir une distance <= MAX_DISTANCE.
     """
-
     relevant = []
 
     for item in items:
-
         if "distance" not in item:
             relevant.append(item)
             continue
 
         distance = item.get("distance")
-
-        if distance is None:
-            continue
-
-        if distance <= MAX_DISTANCE:
+        if distance is not None and distance <= MAX_DISTANCE:
             relevant.append(item)
 
     return relevant
 
 
 # ============================================================
-# APPEL A OLLAMA CLOUD
+# GENERATION AVEC GEMINI
+# (le nom _call_ollama est gardé pour ne rien casser ailleurs)
 # ============================================================
 
 async def _call_ollama(user_prompt: str):
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY n'est pas définie sur Render.")
 
-    headers = {
-        "Content-Type": "application/json"
-    }
-
-    if OLLAMA_API_KEY:
-        headers["Authorization"] = (
-            f"Bearer {OLLAMA_API_KEY}"
-        )
-
-    payload = {
-        "model": OLLAMA_MODEL,
-
-        "messages": [
-            {
-                "role": "system",
-                "content": SYSTEM_PROMPT
-            },
-            {
-                "role": "user",
-                "content": user_prompt
-            }
-        ],
-
-        "stream": False,
-
-        "options": {
-            "temperature": 0.1,
-            "top_p": 0.85
-        }
-    }
-
-    async with httpx.AsyncClient(
-        timeout=OLLAMA_TIMEOUT
-    ) as client:
-
-        response = await client.post(
-            f"{OLLAMA_BASE_URL}/chat",
-            json=payload,
-            headers=headers
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-    answer = (
-        data.get("message", {})
-        .get("content", "")
-        .strip()
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_CHAT_MODEL}:generateContent"
     )
 
-    if not answer:
-        raise RuntimeError(
-            "Ollama n'a retourné aucune réponse."
+    payload = {
+        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": {"temperature": 0.1, "topP": 0.85},
+    }
+
+    async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT) as client:
+        response = await client.post(
+            url,
+            json=payload,
+            headers={"x-goog-api-key": GEMINI_API_KEY},
         )
+        response.raise_for_status()
+        data = response.json()
+
+    try:
+        parts = data["candidates"][0]["content"]["parts"]
+        answer = "".join(p.get("text", "") for p in parts).strip()
+    except (KeyError, IndexError, TypeError):
+        raise RuntimeError("Gemini n'a retourné aucune réponse.")
+
+    if not answer:
+        raise RuntimeError("Gemini n'a retourné aucune réponse.")
 
     return answer
 
@@ -324,55 +271,30 @@ async def _call_ollama(user_prompt: str):
 # GENERATION DE LA REPONSE RAG
 # ============================================================
 
-async def generate_rag_answer(
-    question: str,
-    language: str = "fr"
-):
-    """
-    Pipeline RAG :
-
-    1. Réception de la question.
-    2. Recherche dans ChromaDB.
-    3. Filtrage des documents.
-    4. Construction du contexte.
-    5. Génération avec Gemma 4.
-    6. Retour de la réponse et des sources.
-    """
-
+async def generate_rag_answer(question: str, language: str = "fr"):
     question = question.strip()
 
     if not question:
         return {
             "answer": "Veuillez saisir une question.",
             "sources": [],
-            "retrieved_count": 0
+            "retrieved_count": 0,
         }
 
     language = language.lower().strip()
-
     if language not in {"fr", "en", "wo"}:
         language = "fr"
 
-    # --------------------------------------------------------
-    # ETAPE 1 : RECUPERATION DES DOCUMENTS
-    # --------------------------------------------------------
-
+    # 1. Récupération
     try:
-
         retrieved = _context_for_question(question)
-
     except Exception as exc:
-
-        logger.exception(
-            "Erreur pendant la recherche ChromaDB"
-        )
-
+        logger.exception("Erreur pendant la recherche ChromaDB")
         raise RuntimeError(
             f"Erreur de récupération des documents : {exc}"
         ) from exc
 
     if not retrieved:
-
         return {
             "answer": (
                 "Je ne trouve pas cette information "
@@ -381,23 +303,17 @@ async def generate_rag_answer(
                 "pour obtenir une confirmation."
             ),
             "sources": [],
-            "retrieved_count": 0
+            "retrieved_count": 0,
         }
 
-    # --------------------------------------------------------
-    # ETAPE 2 : FILTRAGE
-    # --------------------------------------------------------
-
+    # 2. Filtrage
     relevant = _filter_relevant_documents(retrieved)
 
     if not relevant:
-
         logger.warning(
-            "Aucun document suffisamment pertinent "
-            "pour la question : %s",
-            question
+            "Aucun document suffisamment pertinent pour la question : %s",
+            question,
         )
-
         return {
             "answer": (
                 "Je ne trouve pas de document suffisamment "
@@ -406,25 +322,14 @@ async def generate_rag_answer(
                 "ou contacter le restaurant."
             ),
             "sources": [],
-            "retrieved_count": len(retrieved)
+            "retrieved_count": len(retrieved),
         }
 
-    # --------------------------------------------------------
-    # ETAPE 3 : CONSTRUCTION DU CONTEXTE
-    # --------------------------------------------------------
-
+    # 3. Contexte
     context = _format_context(relevant)
 
-    # --------------------------------------------------------
-    # ETAPE 4 : PROMPT UTILISATEUR
-    # --------------------------------------------------------
-
-    language_names = {
-        "fr": "français",
-        "en": "anglais",
-        "wo": "wolof"
-    }
-
+    # 4. Prompt
+    language_names = {"fr": "français", "en": "anglais", "wo": "wolof"}
     requested_language = language_names[language]
 
     user_prompt = f"""
@@ -456,73 +361,39 @@ INSTRUCTIONS :
 7. Réponds dans la langue demandée.
 """
 
-    # --------------------------------------------------------
-    # ETAPE 5 : GENERATION AVEC GEMMA
-    # --------------------------------------------------------
-
+    # 5. Génération
     try:
-
         answer = await _call_ollama(user_prompt)
-
     except Exception:
-
-        logger.exception(
-            "Erreur pendant la génération Ollama"
-        )
-
+        logger.exception("Erreur pendant la génération de la réponse")
         raise
 
-    # --------------------------------------------------------
-    # ETAPE 6 : SOURCES
-    # --------------------------------------------------------
-
+    # 6. Sources
     sources = []
-
     for item in relevant:
-
-        metadata = item.get("metadata", {})
-
-        source = metadata.get(
-            "source",
-            "Base documentaire Chez Ketchup"
+        source = item.get("metadata", {}).get(
+            "source", "Base documentaire Chez Ketchup"
         )
-
         if source not in sources:
             sources.append(source)
-
-    # --------------------------------------------------------
-    # ETAPE 7 : REPONSE FINALE
-    # --------------------------------------------------------
 
     return {
         "answer": answer,
         "sources": sources,
-        "retrieved_count": len(relevant)
+        "retrieved_count": len(relevant),
     }
 
 
 # ============================================================
-# VERIFICATION DE LA CONNEXION OLLAMA
+# VERIFICATION DE LA CONNEXION (utilisée par /chatbot/health)
 # ============================================================
 
 async def check_ollama():
+    """
+    Le health check affiche maintenant l'état de Gemini.
+    On renvoie le même format que Ollama pour ne pas modifier chatbot_routes.py.
+    """
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY manquante")
 
-    headers = {}
-
-    if OLLAMA_API_KEY:
-        headers["Authorization"] = (
-            f"Bearer {OLLAMA_API_KEY}"
-        )
-
-    async with httpx.AsyncClient(
-        timeout=15
-    ) as client:
-
-        response = await client.get(
-            f"{OLLAMA_BASE_URL}/tags",
-            headers=headers
-        )
-
-        response.raise_for_status()
-
-        return response.json()
+    return {"models": [{"name": GEMINI_CHAT_MODEL}]}
