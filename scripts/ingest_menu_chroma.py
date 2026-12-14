@@ -126,17 +126,17 @@
 # if __name__ == "__main__":
 """
 Indexation du menu de démonstration et des coordonnées de Chez Ketchup
-dans ChromaDB.
+dans ChromaDB avec les embeddings locaux BGE-M3.
 
 Exécution depuis la racine du projet :
     python -m scripts.ingest_menu_chroma
 
 IMPORTANT :
-- Les embeddings sont générés par la fonction add_documents de app.chroma_store.
-- Dans la configuration actuelle de chroma_store.py, cette fonction utilise
-  Gemini Embeddings (et non Ollama Cloud).
-- Les coordonnées sont indexées dans trois documents séparés.
-- Les IDs fixes rendent le script réexécutable sans créer de doublons.
+- Les embeddings sont générés par app.chroma_store.add_documents().
+- app.chroma_store utilise BGE-M3 localement, pas Gemini Embeddings.
+- Les coordonnées sont enregistrées dans trois documents distincts.
+- Les IDs fixes rendent l'indexation réexécutable sans créer de doublons.
+- Les prix du menu ci-dessous sont des prix de démonstration à valider.
 """
 
 from app.chroma_store import add_documents, collection
@@ -247,8 +247,12 @@ CONTACT_DOCUMENTS = [
 ]
 
 
+# ---------------------------------------------------------------------
+# CONSTRUCTION DES DOCUMENTS
+# ---------------------------------------------------------------------
+
 def build_documents():
-    """Construit les listes d'IDs, de textes et de métadonnées."""
+    """Construit les IDs, les textes et les métadonnées à indexer."""
     ids = []
     documents = []
     metadatas = []
@@ -281,9 +285,12 @@ def build_documents():
     return ids, documents, metadatas
 
 
-def verify_contact_documents():
-    """Vérifie que les trois documents de coordonnées sont enregistrés."""
-    expected_ids = [item["id"] for item in CONTACT_DOCUMENTS]
+# ---------------------------------------------------------------------
+# VÉRIFICATION
+# ---------------------------------------------------------------------
+
+def verify_indexed_documents(expected_ids):
+    """Vérifie la présence de tous les documents indexés."""
     result = collection.get(
         ids=expected_ids,
         include=["documents", "metadatas"],
@@ -292,32 +299,63 @@ def verify_contact_documents():
     found_ids = set(result.get("ids") or [])
     missing_ids = [doc_id for doc_id in expected_ids if doc_id not in found_ids]
 
-    print("\nVÉRIFICATION DES COORDONNÉES")
-    print("-----------------------------")
+    print("\nVÉRIFICATION DE L'INDEXATION")
+    print("----------------------------")
+    print(f"Documents attendus : {len(expected_ids)}")
+    print(f"Documents retrouvés : {len(found_ids)}")
 
     if missing_ids:
-        print("Documents de contact manquants :", ", ".join(missing_ids))
+        print("Documents manquants :", ", ".join(missing_ids))
         return False
 
-    for doc_id, document in zip(
-        result.get("ids") or [],
-        result.get("documents") or [],
-    ):
-        print(f"OK - {doc_id}")
-        print(f"    {document}")
-
+    print("Tous les documents attendus sont présents.")
     return True
 
+
+def verify_contact_documents():
+    """Vérifie la présence des trois documents de coordonnées."""
+    expected_ids = [item["id"] for item in CONTACT_DOCUMENTS]
+    result = collection.get(
+        ids=expected_ids,
+        include=["documents", "metadatas"],
+    )
+
+    found = {
+        doc_id: document
+        for doc_id, document in zip(
+            result.get("ids") or [],
+            result.get("documents") or [],
+        )
+    }
+
+    print("\nVÉRIFICATION DES COORDONNÉES")
+    print("----------------------------")
+
+    for doc_id in expected_ids:
+        if doc_id not in found:
+            print(f"MANQUANT - {doc_id}")
+            continue
+        print(f"OK - {doc_id}")
+
+    return all(doc_id in found for doc_id in expected_ids)
+
+
+# ---------------------------------------------------------------------
+# EXÉCUTION
+# ---------------------------------------------------------------------
 
 def main():
     ids, documents, metadatas = build_documents()
 
     print("Indexation du menu et des coordonnées Chez Ketchup...")
     print(f"Collection ChromaDB : {collection.name}")
-    print(f"Documents à indexer : {len(ids)}")
+    print(f"Produits du menu : {len(MENU_ITEMS)}")
+    print(f"Documents de coordonnées : {len(CONTACT_DOCUMENTS)}")
+    print(f"Total à indexer : {len(ids)}")
+    print("Modèle d'embeddings : celui configuré dans app.chroma_store (BGE-M3)")
 
-    # upsert via add_documents : les IDs fixes mettent à jour les entrées
-    # existantes au lieu de créer des doublons à chaque exécution.
+    # add_documents utilise upsert avec les IDs fixes :
+    # une nouvelle exécution met à jour les entrées existantes.
     add_documents(
         ids=ids,
         documents=documents,
@@ -325,23 +363,26 @@ def main():
     )
 
     print("\nINDEXATION TERMINÉE")
-    print("-----------------------------")
+    print("-------------------")
     print(f"Collection : {collection.name}")
     print(f"Documents traités : {len(ids)}")
     print(f"Total dans ChromaDB : {collection.count()}")
-    print("-----------------------------")
+
+    if not verify_indexed_documents(ids):
+        raise RuntimeError(
+            "Certains documents attendus ne sont pas présents dans ChromaDB."
+        )
 
     if not verify_contact_documents():
         raise RuntimeError(
-            "L'indexation semble terminée, mais certains documents de "
-            "coordonnées sont introuvables dans ChromaDB."
+            "L'indexation est incomplète : certains documents de coordonnées "
+            "sont introuvables dans ChromaDB."
         )
 
-    print("\nAttention : les prix du menu sont des prix de démonstration.")
+    print("\nATTENTION")
+    print("Les prix du menu sont des prix de démonstration.")
     print("Ils doivent être validés par le gérant avant toute utilisation réelle.")
 
 
 if __name__ == "__main__":
     main()
-
-#     main()
