@@ -1219,28 +1219,55 @@ from .chatbot_routes import router as chatbot_router
 logger = logging.getLogger(__name__)
 
 
+def _env_bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on", "oui"}
+
+
 def sync_chroma_menu_safely(db: Session):
     """
-    Synchronise le menu SQL vers ChromaDB sans bloquer l'API
-    si le service d'embeddings est temporairement indisponible.
+    Synchronisation explicite SQL -> ChromaDB.
+    Une erreur Gemini (dont HTTP 429) ne bloque jamais l'API.
     """
     try:
         from .chroma_store import sync_menu_from_db
 
         result = sync_menu_from_db(db)
         logger.info(
-            "Synchronisation ChromaDB terminée : %s produits indexés, "
+            "Synchronisation ChromaDB terminée : %s produits traités, "
             "%s documents supprimés.",
             result.get("indexed", 0),
             result.get("deleted", 0),
         )
-        return result
+        return {"ok": True, **result}
 
-    except Exception:
-        logger.exception(
-            "Échec de la synchronisation du menu SQL vers ChromaDB."
+    except Exception as exc:
+        message = str(exc)
+        if "429" in message or "quota" in message.lower() or "RESOURCE_EXHAUSTED" in message:
+            logger.warning(
+                "Synchronisation ChromaDB reportée : quota Gemini Embeddings "
+                "indisponible. Le menu SQL reste opérationnel. Détail : %s",
+                message[:700],
+            )
+        else:
+            logger.exception("Échec de la synchronisation SQL vers ChromaDB.")
+        return {"ok": False, "error": message[:1000]}
+
+
+def sync_after_product_change(db: Session):
+    """
+    Synchronise après une modification admin seulement si l'option est activée.
+    Désactivée par défaut pour éviter de consommer le quota à chaque modification.
+    """
+    if not _env_bool("CHROMA_SYNC_ON_PRODUCT_CHANGE", False):
+        logger.info(
+            "Synchronisation ChromaDB après modification ignorée "
+            "(CHROMA_SYNC_ON_PRODUCT_CHANGE=false)."
         )
-        return None
+        return {"ok": False, "skipped": True}
+    return sync_chroma_menu_safely(db)
 
 
 
@@ -1633,14 +1660,66 @@ def seed_data():
 
         db.commit()
 
-        # La base SQL est la source officielle du menu.
-        sync_chroma_menu_safely(db)
+        # Le menu SQL est initialisé indépendamment de ChromaDB.
+        # Par défaut, aucune requête Gemini Embeddings n'est lancée au démarrage.
+        if _env_bool("CHROMA_SYNC_ON_STARTUP", False):
+            sync_chroma_menu_safely(db)
+        else:
+            logger.info(
+                "Synchronisation ChromaDB au démarrage désactivée. "
+                "Utilise /api/admin/chroma/sync après disponibilité du quota Gemini."
+            )
 
     except Exception:
         db.rollback()
         raise
     finally:
         db.close()
+
+
+# ============================================================
+# SYNCHRONISATION CHROMADB (ADMIN)
+# ============================================================
+
+@app.post("/api/admin/chroma/sync")
+def admin_sync_chroma(
+    _: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """
+    Lance manuellement la synchronisation SQL -> ChromaDB.
+    À utiliser lorsque le quota Gemini Embeddings est disponible.
+    """
+    result = sync_chroma_menu_safely(db)
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "message": (
+                    "Synchronisation ChromaDB non effectuée. "
+                    "Vérifiez le quota Gemini Embeddings."
+                ),
+                "error": result.get("error", "Erreur inconnue"),
+            },
+        )
+    return {
+        "message": "Synchronisation ChromaDB terminée.",
+        **result,
+    }
+
+
+@app.get("/api/admin/chroma/status")
+def admin_chroma_status(
+    _: str = Depends(require_admin),
+):
+    try:
+        from .chroma_store import get_chroma_status
+        return get_chroma_status()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"ChromaDB indisponible : {str(exc)[:500]}",
+        )
 
 
 # ============================================================
@@ -1879,7 +1958,7 @@ def add_product(
     db.commit()
     db.refresh(product)
 
-    sync_chroma_menu_safely(db)
+    sync_after_product_change(db)
 
     return product_out(product)
 
@@ -1902,7 +1981,7 @@ def update_product(
     db.commit()
     db.refresh(product)
 
-    sync_chroma_menu_safely(db)
+    sync_after_product_change(db)
 
     return product_out(product)
 
@@ -1921,7 +2000,7 @@ def delete_product(
     product.available = False
     db.commit()
 
-    sync_chroma_menu_safely(db)
+    sync_after_product_change(db)
 
     return {"message": "Produit désactivé"}
 
