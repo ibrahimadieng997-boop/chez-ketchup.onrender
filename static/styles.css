@@ -112,3 +112,122 @@ body{color:var(--text)}
 @media(max-width:1050px){.menu-layout{grid-template-columns:minmax(0,1fr) 280px!important;gap:18px!important}.menu-layout>.food-grid .food-card{grid-template-columns:minmax(150px,32%) minmax(0,1fr)!important}}
 @media(max-width:760px){.menu-layout{grid-template-columns:minmax(0,1fr)!important;gap:22px!important}.menu-layout>.food-grid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}.menu-layout>.food-grid .food-card{grid-template-columns:minmax(112px,38%) minmax(0,1fr)!important;min-height:150px!important}.menu-layout>.food-grid .food-image{min-height:150px!important;height:100%!important}.menu-layout>.food-grid .food-info{padding:14px!important}.menu-layout>.food-grid .food-info h3{font-size:18px!important}.menu-layout>.food-grid .food-info p{font-size:11px!important;line-height:1.55!important;margin-bottom:12px!important}.menu-layout>.food-grid .price{font-size:14px!important}.menu-layout>.food-grid .add-btn{width:34px!important;height:34px!important;flex:0 0 34px!important}.menu-layout>.cart-panel{position:static!important;width:100%!important}.filters{overflow-x:auto!important;max-width:100%!important;padding-bottom:6px!important;white-space:nowrap!important;-webkit-overflow-scrolling:touch!important}}
 @media(max-width:390px){.menu-layout>.food-grid .food-card{grid-template-columns:108px minmax(0,1fr)!important}.menu-layout>.food-grid .food-info{padding:11px!important}.menu-layout>.food-grid .food-info h3{font-size:16px!important}}
+
+/* ==========================================================
+   CHEZ KETCHUP — CONTRASTE RENFORCÉ OR VIF & BLANC PUR
+   Palette inspirée de la référence fournie par l'utilisateur.
+   ========================================================== */
+:root{
+  --gold:#FFD400;
+  --gold2:#FFE45C;
+  --text:#FFFFFF;
+  --muted:#F0F0F0;
+  --line:#66551A;
+  --panel:#15130D;
+  --panel2:#211D10;
+}
+
+/* Titres et textes principaux */
+body,
+main,
+section,
+article,
+.footer-main,
+.footer-bottom{
+  color:#FFFFFF;
+}
+h1,h2,h3,h4,h5,h6,
+.hero h1,
+.signature-heading h2,
+.section-title,
+.menu-title{
+  color:#FFFFFF !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.55);
+}
+.hero h1 span,
+.hero h1 strong,
+.hero h1 .highlight,
+.highlight,
+.gold-text,
+.eyebrow,
+.section-heading .accent{
+  color:#FFD400 !important;
+  text-shadow:0 1px 5px rgba(255,212,0,.18);
+}
+
+/* Navigation et textes courants : blanc très lisible */
+.topbar,
+.topbar nav,
+.topbar nav a,
+.brand,
+.brand small,
+.hero-copy,
+.hero-note,
+.trust-strip span,
+.muted,
+.menu-tools,
+.filter,
+.food-info p,
+.cart-hint,
+.empty,
+.reservation-form label,
+.modal label,
+.footer-main p,
+.footer-main small,
+.footer-bottom,
+.signature-heading>p:last-child,
+.dish-marquee-loading{
+  color:#F7F7F7 !important;
+}
+
+/* Prix, accents et informations importantes : jaune vif */
+.price,
+.food-info .price,
+.dish-tile-meta strong,
+.trust-strip b,
+.checkout-order-summary>strong,
+.checkout-item b,
+.checkout-summary-total b,
+.payment-instructions strong,
+.signature-heading .eyebrow,
+.menu-carousel-head .muted strong{
+  color:#FFD400 !important;
+  font-weight:800 !important;
+}
+
+/* Cartes et éléments de menu */
+.food-info h3,
+.dish-tile-info h3,
+.menu-layout>.food-grid .food-info h3{
+  color:#FFFFFF !important;
+}
+.menu-layout>.food-grid .food-info p,
+.dish-tile-meta span:first-child{
+  color:#F0F0F0 !important;
+}
+
+/* Boutons dorés avec contraste net */
+.btn-primary,
+.hero-actions .btn-primary,
+button.btn-primary{
+  background:#FFD400 !important;
+  border-color:#FFD400 !important;
+  color:#111111 !important;
+  font-weight:800 !important;
+}
+.btn-primary:hover,
+.hero-actions .btn-primary:hover{
+  background:#FFE45C !important;
+  border-color:#FFE45C !important;
+  color:#000000 !important;
+}
+
+/* Bordures dorées plus visibles, sans surcharger le design */
+.food-card,
+.dish-tile,
+.cart-panel,
+.filter,
+.menu-tools,
+.checkout-order-summary{
+  border-color:rgba(255,212,0,.42) !important;
+}
