@@ -1,13 +1,26 @@
+# API Backend
 fastapi==0.115.12
-uvicorn==0.34.2
+uvicorn[standard]==0.34.2
+
+# Database
 sqlalchemy==2.0.40
+psycopg[binary]==3.2.6
+
+# Validation
 pydantic[email]==2.11.4
+
+# Authentication & Security
 python-jose[cryptography]==3.4.0
 python-multipart==0.0.20
-qrcode[pil]==8.1
-python-dotenv==1.1.0
-psycopg[binary]==3.2.6
+
+# PDF & QR Code
 reportlab>=4.2,<5
+qrcode[pil]==8.1
+Pillow>=11.0
+
+# Environment variables
+python-dotenv==1.1.0
+
+# RAG / Vector Database
 chromadb==1.0.15
 httpx==0.28.1
-
