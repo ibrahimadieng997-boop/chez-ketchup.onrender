@@ -7,5 +7,7 @@ python-multipart==0.0.20
 qrcode[pil]==8.1
 python-dotenv==1.1.0
 psycopg[binary]==3.2.6
-
 reportlab>=4.2,<5
+chromadb==1.0.15
+sentence-transformers==4.1.0
+httpx==0.28.1
