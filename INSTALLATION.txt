@@ -1,0 +1,23 @@
+CHEZ KETCHUP — MENU RESPONSIVE EN GRILLE 4 COLONNES × 5 LIGNES
+
+Remplacer dans GitHub :
+- static/styles.css par styles.css
+- static/app.js par app.js
+
+Le fichier index.html transmis est celui de l'administration. Il n'est pas nécessaire de le modifier pour la grille du menu public : le JavaScript existant utilise déjà #foodGrid.
+
+Affichage :
+- Grand ordinateur : 4 colonnes, jusqu'à 5 lignes visibles.
+- Écran intermédiaire et tablette : 3 colonnes.
+- Téléphone : 2 colonnes.
+- Cartes avec photo, nom, prix, description et bouton « + Ajouter ».
+- Ajout au panier conservé : quantités et total continuent d'utiliser le code existant.
+- Défilement vertical automatique si le catalogue dépasse la hauteur de cinq lignes.
+- Le défilement se met en pause au survol, au toucher ou lorsque le client utilise le clavier.
+
+Commandes Git :
+git add static/styles.css static/app.js
+git commit -m "Redesign restaurant menu into responsive 4x5 grid"
+git push origin main
+
+Après déploiement, recharge le site. Si l'ancien affichage persiste, fais un rechargement forcé pour vider le cache CSS/JS.
