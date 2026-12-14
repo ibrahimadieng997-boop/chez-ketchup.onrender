@@ -18,8 +18,10 @@ EMBEDDING_BASE_URL = os.getenv(
     "EMBEDDING_BASE_URL",
     os.getenv("OLLAMA_BASE_URL", "https://ollama.com/api"),
 ).rstrip("/")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
-EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", os.getenv("OLLAMA_API_KEY", ""))
+
+# Ajoute /api si l'utilisateur l'a oublié
+if not EMBEDDING_BASE_URL.endswith("/api"):
+    EMBEDDING_BASE_URL += "/api"
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
