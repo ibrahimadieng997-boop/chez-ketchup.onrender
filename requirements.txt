@@ -1,5 +1,6 @@
-# Chez Ketchup AI — production Render / Python 3.12
-# Gemini Embeddings via HTTPX : aucun modèle ML local.
+# Chez Ketchup AI — Render / Python 3.12
+# Menu lu directement depuis SQLAlchemy ; réponses conversationnelles via Gemini.
+# Aucun moteur vectoriel ni modèle ML local à installer.
 
 fastapi==0.115.12
 uvicorn==0.34.2
@@ -11,10 +12,9 @@ pydantic[email]==2.11.4
 python-jose[cryptography]==3.4.0
 python-multipart==0.0.20
 
-chromadb==1.0.15
 httpx==0.28.1
-
 python-dotenv==1.1.0
+
 qrcode[pil]==8.1
 reportlab==4.2.5
 Pillow==11.2.1
