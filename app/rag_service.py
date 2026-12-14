@@ -252,8 +252,14 @@ async def _call_ollama(user_prompt: str):
             json=payload,
             headers={"x-goog-api-key": GEMINI_API_KEY},
         )
-        response.raise_for_status()
+                if response.status_code >= 400:
+            logger.error("Erreur Gemini %s : %s", response.status_code, response.text)
+            raise RuntimeError(
+                f"Erreur Gemini {response.status_code} : {response.text[:300]}"
+            )
         data = response.json()
+        # response.raise_for_status()
+        # data = response.json()
 
     try:
         parts = data["candidates"][0]["content"]["parts"]
