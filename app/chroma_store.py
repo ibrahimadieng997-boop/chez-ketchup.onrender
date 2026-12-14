@@ -1,16 +1,14 @@
 import os
+import logging
 import chromadb
 import httpx
 
+logger = logging.getLogger(__name__)
+
+CHROMA_PATH = os.getenv("CHROMA_PATH", "/tmp/chroma_db")
 CHROMA_COLLECTION = os.getenv("CHROMA_COLLECTION", "Restaurant_Chez_Ketchup")
 
-client = chromadb.CloudClient(
-    api_key=os.environ["CHROMA_API_KEY"],
-    tenant=os.environ["CHROMA_TENANT"],
-    database=os.environ["CHROMA_DATABASE"],
-)
-
-# Crée la collection si elle n'existe pas, sinon la réutilise
+client = chromadb.PersistentClient(path=CHROMA_PATH)
 collection = client.get_or_create_collection(
     name=CHROMA_COLLECTION,
     configuration={"hnsw": {"space": "cosine"}},
@@ -28,7 +26,6 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     headers = {"Content-Type": "application/json"}
     if EMBEDDING_API_KEY:
         headers["Authorization"] = f"Bearer {EMBEDDING_API_KEY}"
-
     r = httpx.post(
         f"{EMBEDDING_BASE_URL}/embed",
         json={"model": EMBEDDING_MODEL, "input": texts},
@@ -40,12 +37,11 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
 
 
 def add_documents(ids, documents, metadatas):
-    embeddings = embed_texts(documents)
     collection.upsert(
         ids=ids,
         documents=documents,
         metadatas=metadatas,
-        embeddings=embeddings,
+        embeddings=embed_texts(documents),
     )
 
 
@@ -62,3 +58,18 @@ def retrieve_documents(question: str, top_k: int = 6):
             res["documents"][0], res["metadatas"][0], res["distances"][0]
         )
     ]
+
+
+def ensure_indexed():
+    """Remplit la base avec le menu si elle est vide."""
+    if collection.count() > 0:
+        return
+    logger.info("Base vide : indexation du menu...")
+    from scripts.ingest_menu_chroma import main
+    main()
+
+
+try:
+    ensure_indexed()
+except Exception:
+    logger.exception("Indexation automatique impossible")
