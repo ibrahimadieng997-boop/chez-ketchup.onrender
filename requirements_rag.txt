@@ -1,0 +1,4 @@
+# À ajouter à ton requirements.txt existant
+chromadb==1.0.15
+sentence-transformers==4.1.0
+httpx==0.28.1
