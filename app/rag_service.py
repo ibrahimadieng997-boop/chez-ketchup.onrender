@@ -232,8 +232,11 @@ def _filter_relevant_documents(items):
 # ============================================================
 
 async def _call_ollama(user_prompt: str):
+
     if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY n'est pas définie sur Render.")
+        raise RuntimeError(
+            "GEMINI_API_KEY absente des variables Render."
+        )
 
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
@@ -241,36 +244,60 @@ async def _call_ollama(user_prompt: str):
     )
 
     payload = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {"temperature": 0.1, "topP": 0.85},
+        "systemInstruction": {
+            "parts": [{"text": SYSTEM_PROMPT}]
+        },
+        "contents": [
+            {
+                "role": "user",
+                "parts": [{"text": user_prompt}]
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.1,
+            "topP": 0.85
+        }
     }
 
-    async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT) as client:
-        response = await client.post(
-            url,
-            json=payload,
-            headers={"x-goog-api-key": GEMINI_API_KEY},
-        )
-
-    if response.status_code >= 400:
-        logger.error("Erreur Gemini %s : %s", response.status_code, response.text)
-        raise RuntimeError(
-            f"Erreur Gemini {response.status_code} : {response.text[:300]}"
-        )
-
-    data = response.json()
-
     try:
-        parts = data["candidates"][0]["content"]["parts"]
-        answer = "".join(p.get("text", "") for p in parts).strip()
-    except (KeyError, IndexError, TypeError):
-        raise RuntimeError("Gemini n'a retourné aucune réponse.")
+        async with httpx.AsyncClient(
+            timeout=OLLAMA_TIMEOUT
+        ) as client:
 
-    if not answer:
-        raise RuntimeError("Gemini n'a retourné aucune réponse.")
+            response = await client.post(
+                url,
+                json=payload,
+                headers={
+                    "x-goog-api-key": GEMINI_API_KEY
+                }
+            )
 
-    return answer
+            response.raise_for_status()
+
+            data = response.json()
+
+            answer = "".join(
+                part.get("text", "")
+                for part in data["candidates"][0]["content"]["parts"]
+            ).strip()
+
+            if not answer:
+                raise RuntimeError(
+                    "Gemini a retourné une réponse vide."
+                )
+
+            return answer
+
+    except httpx.HTTPStatusError as exc:
+        logger.exception("Erreur HTTP Gemini")
+        raise RuntimeError(
+            f"Gemini HTTP {exc.response.status_code}: "
+            f"{exc.response.text[:500]}"
+        ) from exc
+
+    except Exception:
+        logger.exception("Erreur de génération Gemini")
+        raise
 
 
 # ============================================================
