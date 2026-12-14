@@ -1,0 +1,21 @@
+CORRECTION GRILLE MENU CHEZ KETCHUP
+
+Remplacer les deux fichiers du dépôt :
+1. static/styles.css
+2. static/app.js
+
+Cette version cible directement #foodGrid pour éviter les conflits de sélecteurs CSS observés dans l'affichage précédent.
+
+Ordinateur large : 4 colonnes, 5 rangées visibles puis défilement vertical.
+Écran moyen/tablette : 3 colonnes.
+Téléphone : 2 colonnes.
+Chaque carte affiche la photo, la catégorie, le nom, la description, le prix et le bouton « + Ajouter ».
+Le bouton reste connecté à addToCart() et donc au panier existant.
+Le défilement automatique est vertical et se met en pause pendant le survol, le toucher ou le focus.
+
+Déploiement :
+git add static/styles.css static/app.js
+git commit -m "Fix menu grid to four columns and five rows"
+git push origin main
+
+Si l'ancien style persiste après déploiement, faire Ctrl+F5 sur le site.
