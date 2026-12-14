@@ -1,44 +1,64 @@
 import os
-from pathlib import Path
-
 import chromadb
 import httpx
 
-# Chemin racine du projet
-ROOT_DIR = Path(__file__).resolve().parent.parent
+CHROMA_COLLECTION = os.getenv("CHROMA_COLLECTION", "Restaurant_Chez_Ketchup")
 
-# Base ChromaDB intégrée au projet
-CHROMA_PATH = Path(
-    os.getenv("CHROMA_PATH", str(ROOT_DIR / "chroma_db"))
-).resolve()
-
-CHROMA_COLLECTION = os.getenv(
-    "CHROMA_COLLECTION",
-    "Restaurant_Chez_Ketchup"
+client = chromadb.CloudClient(
+    api_key=os.environ["CHROMA_API_KEY"],
+    tenant=os.environ["CHROMA_TENANT"],
+    database=os.environ["CHROMA_DATABASE"],
 )
 
-# Vérification de la base
-if not CHROMA_PATH.exists():
-    raise FileNotFoundError(
-        f"Base ChromaDB introuvable : {CHROMA_PATH}"
+# Crée la collection si elle n'existe pas, sinon la réutilise
+collection = client.get_or_create_collection(
+    name=CHROMA_COLLECTION,
+    configuration={"hnsw": {"space": "cosine"}},
+)
+
+EMBEDDING_BASE_URL = os.getenv(
+    "EMBEDDING_BASE_URL",
+    os.getenv("OLLAMA_BASE_URL", "https://ollama.com/api"),
+).rstrip("/")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
+EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", os.getenv("OLLAMA_API_KEY", ""))
+
+
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    headers = {"Content-Type": "application/json"}
+    if EMBEDDING_API_KEY:
+        headers["Authorization"] = f"Bearer {EMBEDDING_API_KEY}"
+
+    r = httpx.post(
+        f"{EMBEDDING_BASE_URL}/embed",
+        json={"model": EMBEDDING_MODEL, "input": texts},
+        headers=headers,
+        timeout=120,
+    )
+    r.raise_for_status()
+    return r.json()["embeddings"]
+
+
+def add_documents(ids, documents, metadatas):
+    embeddings = embed_texts(documents)
+    collection.upsert(
+        ids=ids,
+        documents=documents,
+        metadatas=metadatas,
+        embeddings=embeddings,
     )
 
-if not (CHROMA_PATH / "chroma.sqlite3").exists():
-    raise FileNotFoundError(
-        f"Fichier chroma.sqlite3 introuvable dans : {CHROMA_PATH}"
+
+def retrieve_documents(question: str, top_k: int = 6):
+    vector = embed_texts([question])[0]
+    res = collection.query(
+        query_embeddings=[vector],
+        n_results=top_k,
+        include=["documents", "metadatas", "distances"],
     )
-
-# Connexion à la base existante
-client = chromadb.PersistentClient(
-    path=str(CHROMA_PATH)
-)
-
-# Charger la collection existante sans en créer une nouvelle
-collection = client.get_collection(
-    name=CHROMA_COLLECTION
-)
-
-print("✅ ChromaDB connectée")
-print("📁 Chemin :", CHROMA_PATH)
-print("📚 Collection :", CHROMA_COLLECTION)
-print("📊 Nombre de documents :", collection.count())
+    return [
+        {"document": doc, "metadata": meta or {}, "distance": dist}
+        for doc, meta, dist in zip(
+            res["documents"][0], res["metadatas"][0], res["distances"][0]
+        )
+    ]
