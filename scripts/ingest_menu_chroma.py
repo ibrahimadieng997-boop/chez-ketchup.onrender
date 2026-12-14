@@ -1,13 +1,16 @@
-# scripts/ingest_menu_chroma.py
-"""
-Indexe le menu du PDF dans ChromaDB.
-Exécuter depuis la racine :
-    python -m scripts.ingest_menu_chroma
 
-Les prix du document sont indiqués comme prix de démonstration.
-Ils doivent être validés par le gérant avant toute utilisation commerciale.
+# scripts/ingest_menu_chroma.py
+
 """
-from app.chroma_store import collection
+Indexation du menu et des informations de Chez Ketchup
+dans ChromaDB avec les embeddings Ollama Cloud.
+
+Exécution depuis la racine :
+python -m scripts.ingest_menu_chroma
+"""
+
+from app.chroma_store import add_documents, collection
+
 
 MENU_ITEMS = [
     ("Plats sénégalais", "Thiébou Dieune", 4500, "Riz au poisson accompagné de légumes et d'une sauce tomate parfumée."),
@@ -30,6 +33,7 @@ MENU_ITEMS = [
     ("Plats sénégalais", "Fondé", 1500, "Préparation traditionnelle à base de farine de mil et de lait caillé."),
     ("Plats sénégalais", "Pastels au poisson (portion)", 2000, "Beignets farcis au poisson, servis avec une sauce."),
     ("Plats sénégalais", "Fataya (portion)", 2000, "Petits chaussons frits garnis, servis avec une sauce."),
+
     ("Dîner et grillades", "Poulet braisé", 4500, "Demi-poulet grillé, accompagnement au choix."),
     ("Dîner et grillades", "Poulet braisé entier", 8500, "Poulet grillé à partager, avec accompagnements."),
     ("Dîner et grillades", "Dibi viande", 5000, "Morceaux de viande grillés, oignons et moutarde."),
@@ -44,6 +48,7 @@ MENU_ITEMS = [
     ("Dîner et grillades", "Chawarma poulet", 3000, "Galette garnie de poulet, crudités et sauce."),
     ("Dîner et grillades", "Frites portion", 1500, "Pommes de terre frites."),
     ("Dîner et grillades", "Salade composée", 2500, "Crudités et garniture selon disponibilité."),
+
     ("Desserts", "Glace chocolat", 1500, "Deux boules de glace au chocolat."),
     ("Desserts", "Glace vanille", 1500, "Deux boules de glace à la vanille."),
     ("Desserts", "Glace mixte", 2000, "Assortiment de parfums selon disponibilité."),
@@ -55,27 +60,68 @@ MENU_ITEMS = [
     ("Desserts", "Fondant chocolat", 2500, "Dessert au chocolat servi en portion individuelle."),
 ]
 
+
 def main():
-    ids, docs, metas = [], [], []
-    for i, (category, name, price, description) in enumerate(MENU_ITEMS, start=1):
+
+    ids = []
+    documents = []
+    metadatas = []
+
+    # 1. Préparer les documents du menu
+    for i, (category, name, price, description) in enumerate(
+        MENU_ITEMS, start=1
+    ):
         ids.append(f"menu-{i:03d}")
-        docs.append(
-            f"{name}. Catégorie : {category}. Prix de démonstration : {price} FCFA. "
+
+        documents.append(
+            f"{name}. Catégorie : {category}. "
+            f"Prix de démonstration : {price} FCFA. "
             f"Description : {description}"
         )
-        metas.append({
+
+        metadatas.append({
             "document_type": "menu_item",
             "category": category,
             "name": name,
             "price_fcfa": price,
             "currency": "FCFA",
             "price_status": "demo_non_valide",
-            "source": "chez_ketchup_base_documentaire_chromadb_selection.pdf"
+            "source": "menu_chez_ketchup"
         })
-    collection.upsert(ids=ids, documents=docs, metadatas=metas)
-    print(f"{len(ids)} plats indexés dans ChromaDB.")
-    print(f"Collection : {collection.name} | Total : {collection.count()}")
-    print("Rappel : prix de démonstration, à valider par le gérant.")
+
+    # 2. Ajouter les informations générales documentées
+    ids.append("restaurant-info-001")
+
+    documents.append(
+        "Chez Ketchup est un restaurant situé à Cité Alia Diène "
+        "n°19, Ouest Foire, Dakar, à côté de la Banque Islamique, "
+        "Tally Secondaire."
+    )
+
+    metadatas.append({
+        "document_type": "restaurant_info",
+        "source": "informations_restaurant"
+    })
+
+    # 3. Générer les embeddings et indexer dans ChromaDB
+    print("Génération des embeddings avec Ollama...")
+    add_documents(
+        ids=ids,
+        documents=documents,
+        metadatas=metadatas
+    )
+
+    # 4. Vérifier l'indexation
+    print("\nINDEXATION TERMINÉE")
+    print("-----------------------------")
+    print(f"Collection : {collection.name}")
+    print(f"Documents indexés : {len(ids)}")
+    print(f"Total dans ChromaDB : {collection.count()}")
+    print("-----------------------------")
+
+    print("Attention : les prix sont des prix de démonstration.")
+    print("Ils doivent être validés par le gérant.")
+
 
 if __name__ == "__main__":
     main()
