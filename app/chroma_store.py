@@ -2,13 +2,26 @@
 # app/chroma_store.py
 
 import os
-import httpx
-import chromadb
+from pathlib import Path
 
-CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
+import chromadb
+import httpx
+
+
+# =====================================================
+# 1. CONFIGURATION
+# =====================================================
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
+CHROMA_PATH = os.getenv(
+    "CHROMA_PATH",
+    str(ROOT_DIR / "chroma_db")
+)
+
 CHROMA_COLLECTION = os.getenv(
     "CHROMA_COLLECTION",
-    "chez_ketchup_menu_remote_v1"
+    "Restaurant_Chez_Ketchup"
 )
 
 EMBEDDING_BASE_URL = os.getenv(
@@ -18,15 +31,21 @@ EMBEDDING_BASE_URL = os.getenv(
 
 EMBEDDING_MODEL = os.getenv(
     "EMBEDDING_MODEL",
-    "embeddinggemma"
+    "bge-m3"
 )
 
 EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", "")
-EMBEDDING_TIMEOUT = float(os.getenv("EMBEDDING_TIMEOUT", "60"))
 
+EMBEDDING_TIMEOUT = float(
+    os.getenv("EMBEDDING_TIMEOUT", "60")
+)
+
+
+# =====================================================
+# 2. ENDPOINT EMBEDDINGS
+# =====================================================
 
 def embedding_endpoint():
-    """Construit l'URL de l'API Ollama Embed."""
     base = EMBEDDING_BASE_URL
 
     if not base.endswith("/api"):
@@ -35,18 +54,23 @@ def embedding_endpoint():
     return f"{base}/embed"
 
 
+# =====================================================
+# 3. GENERATION DES EMBEDDINGS
+# =====================================================
+
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    """
-    Génère des embeddings avec Ollama à distance.
-    Aucun modèle Sentence Transformers n'est chargé sur Render.
-    """
+
     if not texts:
         return []
 
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json"
+    }
 
     if EMBEDDING_API_KEY:
-        headers["Authorization"] = f"Bearer {EMBEDDING_API_KEY}"
+        headers["Authorization"] = (
+            f"Bearer {EMBEDDING_API_KEY}"
+        )
 
     payload = {
         "model": EMBEDDING_MODEL,
@@ -54,7 +78,10 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     }
 
     try:
-        with httpx.Client(timeout=EMBEDDING_TIMEOUT) as client:
+        with httpx.Client(
+            timeout=EMBEDDING_TIMEOUT
+        ) as client:
+
             response = client.post(
                 embedding_endpoint(),
                 json=payload,
@@ -66,38 +93,56 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
 
         embeddings = data.get("embeddings")
 
-        if not embeddings or len(embeddings) != len(texts):
+        if (
+            not embeddings
+            or len(embeddings) != len(texts)
+        ):
             raise ValueError(
-                "Réponse invalide du service d'embeddings Ollama."
+                "Réponse embeddings invalide."
             )
 
         return embeddings
 
     except httpx.HTTPStatusError as exc:
         raise RuntimeError(
-            f"Erreur API embeddings : HTTP {exc.response.status_code} - "
+            f"Erreur embeddings HTTP "
+            f"{exc.response.status_code}: "
             f"{exc.response.text[:500]}"
         ) from exc
 
     except httpx.RequestError as exc:
         raise RuntimeError(
-            f"Impossible de joindre le service embeddings : {exc}"
+            f"Connexion embeddings impossible : {exc}"
         ) from exc
 
 
-# Client ChromaDB
-client = chromadb.PersistentClient(path=CHROMA_PATH)
+# =====================================================
+# 4. CONNEXION A LA BASE EXISTANTE
+# =====================================================
 
-# Important : aucune fonction d'embedding locale.
-# Les vecteurs sont fournis explicitement.
-collection = client.get_or_create_collection(
-    name=CHROMA_COLLECTION,
-    metadata={"hnsw:space": "cosine"}
+if not Path(CHROMA_PATH).exists():
+    raise FileNotFoundError(
+        f"Base ChromaDB introuvable : {CHROMA_PATH}"
+    )
+
+client = chromadb.PersistentClient(
+    path=CHROMA_PATH
+)
+
+# Ne pas créer silencieusement une nouvelle collection.
+collection = client.get_collection(
+    name=CHROMA_COLLECTION
 )
 
 
-def retrieve_documents(question: str, top_k: int = 5):
-    """Recherche sémantique avec embeddings distants."""
+# =====================================================
+# 5. RECHERCHE SEMANTIQUE
+# =====================================================
+
+def retrieve_documents(
+    question: str,
+    top_k: int = 4
+):
 
     count = collection.count()
 
@@ -109,7 +154,11 @@ def retrieve_documents(question: str, top_k: int = 5):
     result = collection.query(
         query_embeddings=[query_embedding],
         n_results=min(top_k, count),
-        include=["documents", "metadatas", "distances"]
+        include=[
+            "documents",
+            "metadatas",
+            "distances"
+        ]
     )
 
     docs = result.get("documents", [[]])[0]
@@ -122,45 +171,21 @@ def retrieve_documents(question: str, top_k: int = 5):
             "metadata": meta or {},
             "distance": float(distance)
         }
-        for doc, meta, distance in zip(docs, metas, distances)
-    ]
-
-
-def menu_items():
-    """Retourne les entrées du menu."""
-
-    result = collection.get(
-        where={"document_type": "menu_item"},
-        include=["documents", "metadatas"]
-    )
-
-    return [
-        {
-            "document": doc,
-            "metadata": meta or {}
-        }
-        for doc, meta in zip(
-            result.get("documents") or [],
-            result.get("metadatas") or []
+        for doc, meta, distance in zip(
+            docs, metas, distances
         )
     ]
 
 
-def add_documents(
-    ids: list[str],
-    documents: list[str],
-    metadatas: list[dict]
-):
-    """Indexe les documents avec le même modèle distant."""
+# =====================================================
+# 6. VERIFICATION
+# =====================================================
 
-    if not documents:
-        return
+def chroma_status():
 
-    embeddings = embed_texts(documents)
-
-    collection.upsert(
-        ids=ids,
-        documents=documents,
-        metadatas=metadatas,
-        embeddings=embeddings
-    )
+    return {
+        "path": CHROMA_PATH,
+        "collection": collection.name,
+        "count": collection.count(),
+        "embedding_model": EMBEDDING_MODEL
+    }
