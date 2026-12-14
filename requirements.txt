@@ -24,6 +24,4 @@ python-dotenv==1.1.0
 # RAG / Vector Database
 chromadb==1.0.15
 httpx==0.28.1
-sentence-transformers
-torch
 chromadb
