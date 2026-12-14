@@ -87,29 +87,43 @@
 #     main()
 
 """
-Stockage et recherche vectorielle du menu Chez Ketchup avec ChromaDB.
+Stockage et recherche vectorielle de Chez Ketchup avec ChromaDB + BGE-M3 local.
 
-Le menu officiel est synchronisé depuis la base SQLAlchemy :
-- les produits disponibles sont indexés ;
-- les produits désactivés/supprimés sont retirés de l'index ;
-- les identifiants Chroma sont stables (menu_product_<id>) ;
-- les embeddings sont générés avec l'API Gemini.
+Dépendances :
+    pip install chromadb sentence-transformers torch sqlalchemy
 
-Ce module conserve les fonctions collection, embed_texts, add_documents
-et retrieve_documents utilisées par rag_service.py.
+Variables d'environnement recommandées sur Render :
+    CHROMA_PATH=/var/data/chroma_db
+    CHROMA_COLLECTION=Restaurant_Chez_Ketchup_BGE_M3
+    EMBEDDING_MODEL=BAAI/bge-m3
+    EMBEDDING_DEVICE=cpu
+    EMBEDDING_BATCH_SIZE=8
+    EMBEDDING_CACHE=/var/data/huggingface
+
+IMPORTANT :
+- Ce module n'appelle plus l'API Gemini pour les embeddings.
+- BGE-M3 produit des vecteurs de dimension 1024.
+- Une nouvelle collection est utilisée par défaut pour éviter de mélanger
+  les anciens vecteurs Gemini (768 dimensions) avec les vecteurs BGE-M3.
+- Le modèle est téléchargé depuis Hugging Face au premier encodage.
+- Les coordonnées du restaurant peuvent être stockées avec add_documents()
+  sans être supprimées par sync_menu_from_db().
 """
+
+from __future__ import annotations
 
 import logging
 import os
 from typing import Any, Iterable
 
 import chromadb
-import httpx
+from sentence_transformers import SentenceTransformer
 from sqlalchemy.orm import Session
 
 from .models import Product
 
 logger = logging.getLogger(__name__)
+
 
 # ---------------------------------------------------------------------
 # Configuration
@@ -118,33 +132,69 @@ logger = logging.getLogger(__name__)
 CHROMA_PATH = os.getenv("CHROMA_PATH", "/tmp/chroma_db")
 CHROMA_COLLECTION = os.getenv(
     "CHROMA_COLLECTION",
-    "Restaurant_Chez_Ketchup",
+    "Restaurant_Chez_Ketchup_BGE_M3",
 )
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_EMBED_MODEL = os.getenv(
-    "GEMINI_EMBED_MODEL",
-    "gemini-embedding-001",
-).strip()
+EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL", "BAAI/bge-m3")
+EMBEDDING_DEVICE = os.getenv("EMBEDDING_DEVICE", "cpu")
+EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "8"))
+EMBEDDING_MAX_SEQ_LENGTH = int(os.getenv("EMBEDDING_MAX_SEQ_LENGTH", "512"))
+EMBEDDING_CACHE = os.getenv("EMBEDDING_CACHE", "").strip()
 
-EMBEDDING_DIMENSION = int(os.getenv("EMBEDDING_DIMENSION", "768"))
-EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "80"))
-EMBEDDING_TIMEOUT = float(os.getenv("EMBEDDING_TIMEOUT", "120"))
-
-# Le chemin doit pointer vers un disque persistant si l'application
-# est hébergée sur Render et doit conserver Chroma après redémarrage.
 os.makedirs(CHROMA_PATH, exist_ok=True)
+
+if EMBEDDING_CACHE:
+    os.makedirs(EMBEDDING_CACHE, exist_ok=True)
+    os.environ.setdefault("HF_HOME", EMBEDDING_CACHE)
+    os.environ.setdefault("HUGGINGFACE_HUB_CACHE", EMBEDDING_CACHE)
 
 client = chromadb.PersistentClient(path=CHROMA_PATH)
 
 collection = client.get_or_create_collection(
     name=CHROMA_COLLECTION,
-    configuration={"hnsw": {"space": "cosine"}},
+    metadata={"hnsw:space": "cosine"},
 )
+
+_embedding_model: SentenceTransformer | None = None
 
 
 # ---------------------------------------------------------------------
-# Embeddings Gemini
+# Chargement paresseux du modèle BGE-M3
+# ---------------------------------------------------------------------
+
+def _get_embedding_model() -> SentenceTransformer:
+    """Charge BGE-M3 une seule fois, au premier besoin d'embedding."""
+    global _embedding_model
+
+    if _embedding_model is None:
+        logger.info(
+            "Chargement du modèle d'embeddings %s sur %s...",
+            EMBEDDING_MODEL_NAME,
+            EMBEDDING_DEVICE,
+        )
+        try:
+            _embedding_model = SentenceTransformer(
+                EMBEDDING_MODEL_NAME,
+                device=EMBEDDING_DEVICE,
+                trust_remote_code=True,
+                cache_folder=EMBEDDING_CACHE or None,
+            )
+            _embedding_model.max_seq_length = EMBEDDING_MAX_SEQ_LENGTH
+        except Exception as exc:
+            logger.exception("Échec du chargement de BGE-M3.")
+            raise RuntimeError(
+                "Impossible de charger BGE-M3. Vérifie la mémoire disponible "
+                "sur Render, la connexion à Hugging Face et les dépendances "
+                "sentence-transformers/torch."
+            ) from exc
+
+        logger.info("Modèle BGE-M3 chargé.")
+
+    return _embedding_model
+
+
+# ---------------------------------------------------------------------
+# Embeddings locaux
 # ---------------------------------------------------------------------
 
 def _chunks(values: list[str], size: int) -> Iterable[list[str]]:
@@ -155,83 +205,56 @@ def _chunks(values: list[str], size: int) -> Iterable[list[str]]:
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
     """
-    Génère les embeddings Gemini pour une liste de textes.
+    Génère les embeddings BGE-M3 localement.
 
-    Retourne une liste de vecteurs dans le même ordre que les textes.
+    Retourne les vecteurs dans le même ordre que les textes.
+    BGE-M3 produit des vecteurs denses de dimension 1024.
     """
     if not texts:
         return []
 
-    if not GEMINI_API_KEY:
+    cleaned_texts = [
+        str(text).strip() if text is not None else ""
+        for text in texts
+    ]
+
+    if any(not text for text in cleaned_texts):
+        raise ValueError("La liste contient un texte vide : embedding impossible.")
+
+    model = _get_embedding_model()
+    vectors: list[list[float]] = []
+
+    try:
+        for batch in _chunks(cleaned_texts, max(1, EMBEDDING_BATCH_SIZE)):
+            encoded = model.encode(
+                batch,
+                batch_size=max(1, EMBEDDING_BATCH_SIZE),
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
+            vectors.extend(vector.tolist() for vector in encoded)
+    except Exception as exc:
+        logger.exception("Erreur pendant la génération des embeddings BGE-M3.")
+        raise RuntimeError(f"Échec de génération des embeddings BGE-M3 : {exc}") from exc
+
+    if len(vectors) != len(cleaned_texts):
         raise RuntimeError(
-            "GEMINI_API_KEY est absente. Configure cette variable "
-            "dans les variables d'environnement du serveur."
+            "BGE-M3 a retourné un nombre de vecteurs différent "
+            "du nombre de textes envoyés."
         )
 
-    all_embeddings: list[list[float]] = []
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_EMBED_MODEL}:batchEmbedContents"
-    )
+    if vectors and len(vectors[0]) != 1024:
+        raise RuntimeError(
+            f"Dimension inattendue pour BGE-M3 : {len(vectors[0])} "
+            "(1024 attendue)."
+        )
 
-    for batch in _chunks(texts, max(1, EMBEDDING_BATCH_SIZE)):
-        payload = {
-            "requests": [
-                {
-                    "model": f"models/{GEMINI_EMBED_MODEL}",
-                    "content": {"parts": [{"text": text}]},
-                    "outputDimensionality": EMBEDDING_DIMENSION,
-                }
-                for text in batch
-            ]
-        }
-
-        try:
-            response = httpx.post(
-                url,
-                json=payload,
-                headers={"x-goog-api-key": GEMINI_API_KEY},
-                timeout=EMBEDDING_TIMEOUT,
-            )
-            response.raise_for_status()
-            result = response.json()
-        except httpx.HTTPStatusError as exc:
-            details = exc.response.text[:1500]
-            logger.error(
-                "Erreur API Gemini Embeddings (%s) : %s",
-                exc.response.status_code,
-                details,
-            )
-            raise RuntimeError(
-                f"Gemini Embeddings a répondu HTTP "
-                f"{exc.response.status_code}: {details}"
-            ) from exc
-        except httpx.HTTPError as exc:
-            logger.exception("Impossible de contacter Gemini Embeddings.")
-            raise RuntimeError(
-                f"Erreur réseau Gemini Embeddings : {exc}"
-            ) from exc
-
-        embeddings = result.get("embeddings", [])
-        if len(embeddings) != len(batch):
-            raise RuntimeError(
-                "Gemini a retourné un nombre d'embeddings différent "
-                "du nombre de textes envoyés."
-            )
-
-        for item in embeddings:
-            vector = item.get("values")
-            if not vector:
-                raise RuntimeError(
-                    "Gemini a retourné un embedding vide ou invalide."
-                )
-            all_embeddings.append(vector)
-
-    return all_embeddings
+    return vectors
 
 
 # ---------------------------------------------------------------------
-# Fonctions génériques utilisées par le RAG
+# Fonctions génériques utilisées par le RAG et l'ingestion
 # ---------------------------------------------------------------------
 
 def add_documents(
@@ -239,7 +262,7 @@ def add_documents(
     documents: list[str],
     metadatas: list[dict[str, Any]],
 ) -> None:
-    """Ajoute ou met à jour des documents dans ChromaDB."""
+    """Ajoute ou met à jour des documents avec des IDs stables."""
     if not documents:
         return
 
@@ -247,6 +270,9 @@ def add_documents(
         raise ValueError(
             "ids, documents et metadatas doivent avoir la même longueur."
         )
+
+    if len(set(ids)) != len(ids):
+        raise ValueError("Les IDs fournis contiennent des doublons.")
 
     vectors = embed_texts(documents)
 
@@ -257,19 +283,23 @@ def add_documents(
         embeddings=vectors,
     )
 
+    logger.info("%s document(s) ajouté(s)/mis à jour dans ChromaDB.", len(ids))
+
 
 def retrieve_documents(question: str, top_k: int = 6) -> list[dict[str, Any]]:
     """Recherche les documents les plus proches de la question."""
     if not question or not question.strip():
         return []
 
-    if collection.count() == 0:
+    total = collection.count()
+    if total == 0:
         return []
 
-    vector = embed_texts([question])[0]
+    vector = embed_texts([question.strip()])[0]
+
     result = collection.query(
         query_embeddings=[vector],
-        n_results=min(max(1, top_k), collection.count()),
+        n_results=min(max(1, top_k), total),
         include=["documents", "metadatas", "distances"],
     )
 
@@ -299,7 +329,7 @@ def retrieve_documents(question: str, top_k: int = 6) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------
 
 def _safe_metadata_value(value: Any) -> str | int | float | bool:
-    """Convertit une valeur SQL en type accepté par les métadonnées Chroma."""
+    """Convertit une valeur SQL en type accepté par Chroma."""
     if value is None:
         return ""
     if isinstance(value, (str, int, float, bool)):
@@ -328,8 +358,6 @@ def _product_to_document(product: Product) -> tuple[str, dict[str, Any]]:
         "Disponibilité : disponible à la commande."
     )
 
-    # Si le modèle Product possède un champ price_status, on le respecte.
-    # Sinon, les prix du menu de démonstration restent explicitement signalés.
     price_status = getattr(
         product,
         "price_status",
@@ -354,15 +382,13 @@ def sync_menu_from_db(db: Session) -> dict[str, int]:
     """
     Synchronise le menu SQLAlchemy vers ChromaDB.
 
-    La table Product est la source de vérité :
-    - seuls les produits avec available=True sont indexés ;
-    - chaque produit possède un ID Chroma stable ;
-    - les anciennes entrées de menu absentes du menu SQL actif sont supprimées ;
-    - les autres documents RAG (FAQ, informations restaurant, etc.)
-      ne sont pas supprimés.
+    La table Product est la source de vérité pour les plats :
+    - seuls les produits available=True sont indexés ;
+    - les IDs Chroma sont stables ;
+    - les anciennes entrées de menu sont supprimées ;
+    - les documents restaurant_info (adresse, téléphones, liens) sont conservés.
 
-    Cette fonction doit être appelée après le seed SQL et après chaque
-    création, modification ou désactivation d'un produit.
+    Si aucun produit actif n'existe, aucune suppression massive n'est effectuée.
     """
     products = (
         db.query(Product)
@@ -388,27 +414,30 @@ def sync_menu_from_db(db: Session) -> dict[str, int]:
         documents.append(document)
         metadatas.append(metadata)
 
-    # Indexer/mettre à jour les produits actifs.
-    if expected_ids:
-        add_documents(
-            ids=expected_ids,
-            documents=documents,
-            metadatas=metadatas,
+    # Si le menu SQL est vide, ne pas effacer accidentellement tout l'index.
+    if not expected_ids:
+        logger.warning(
+            "Aucun produit actif trouvé en SQL : synchronisation Chroma ignorée "
+            "pour éviter une suppression accidentelle du menu."
         )
+        return {"indexed": 0, "deleted": 0}
 
-    # Retirer les anciens documents de menu, y compris ceux provenant
-    # de l'ancien script d'ingestion, afin d'éviter les plats obsolètes.
+    # Upsert des produits actifs. Les embeddings ne sont calculés que pour
+    # ces documents, et non à chaque simple lecture du chatbot.
+    add_documents(
+        ids=expected_ids,
+        documents=documents,
+        metadatas=metadatas,
+    )
+
     old_menu = collection.get(
         where={"document_type": "menu_item"},
         include=["metadatas"],
     )
 
     old_ids = old_menu.get("ids", [])
-    stale_ids = [
-        old_id
-        for old_id in old_ids
-        if old_id not in set(expected_ids)
-    ]
+    expected_id_set = set(expected_ids)
+    stale_ids = [old_id for old_id in old_ids if old_id not in expected_id_set]
 
     if stale_ids:
         collection.delete(ids=stale_ids)
@@ -425,3 +454,18 @@ def sync_menu_from_db(db: Session) -> dict[str, int]:
         "deleted": len(stale_ids),
     }
 
+
+# ---------------------------------------------------------------------
+# Diagnostic simple
+# ---------------------------------------------------------------------
+
+def get_chroma_status() -> dict[str, Any]:
+    """Retourne la configuration et le nombre de documents indexés."""
+    return {
+        "collection": collection.name,
+        "count": collection.count(),
+        "chroma_path": CHROMA_PATH,
+        "embedding_model": EMBEDDING_MODEL_NAME,
+        "embedding_device": EMBEDDING_DEVICE,
+        "embedding_dimension": 1024,
+    }
