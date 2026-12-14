@@ -5,7 +5,7 @@ import os
 import logging
 import httpx
 
-from .chroma_store import retrieve_documents, menu_items
+from .chroma_store import retrieve_documents
 
 
 # ============================================================
@@ -144,36 +144,24 @@ def is_menu_question(question: str) -> bool:
 # CONSTRUCTION DU CONTEXTE
 # ============================================================
 
+
 def _context_for_question(question: str):
     """
-    Récupère les documents pertinents dans ChromaDB.
+    Récupère les passages pertinents dans ChromaDB.
 
-    Pour une question générale sur le menu,
-    récupère toutes les entrées du menu.
-
-    Pour les autres questions, utilise la recherche
-    sémantique avec les embeddings distants.
+    Toutes les questions utilisent la recherche sémantique.
+    Les embeddings de la question sont générés avec BGE-M3,
+    le même modèle que celui utilisé pour créer la base.
     """
 
-    if is_menu_question(question):
+    if not question or not question.strip():
+        return []
 
-        items = menu_items()
-
-        if items:
-            items.sort(
-                key=lambda item: (
-                    item["metadata"].get("category", ""),
-                    item["metadata"].get("name", "")
-                )
-            )
-
-            return items
-
-    # Recherche sémantique classique
     return retrieve_documents(
-        question,
+        question=question.strip(),
         top_k=TOP_K
     )
+
 
 
 # ============================================================
