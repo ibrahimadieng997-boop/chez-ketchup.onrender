@@ -19,7 +19,7 @@ OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
 
 # Gemini (génération des réponses)
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+GEMINI_CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL","gemini-3.5-flash-lite")
 
 TOP_K = int(os.getenv("RAG_TOP_K", "6"))
 MAX_DISTANCE = float(os.getenv("RAG_MAX_DISTANCE", "0.75"))
