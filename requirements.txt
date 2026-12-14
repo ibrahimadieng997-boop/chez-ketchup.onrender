@@ -1,13 +1,20 @@
+# Chez Ketchup AI — dépendances de production (Render / Python 3.12)
+# Gemini Embeddings est appelé via HTTPX : aucun SDK ML ni modèle local requis.
+
 fastapi==0.115.12
-uvicorn[standard]==0.34.2
+uvicorn==0.34.2
+
 SQLAlchemy==2.0.40
 psycopg[binary]==3.2.6
+
 pydantic[email]==2.11.4
 python-jose[cryptography]==3.4.0
 python-multipart==0.0.20
-reportlab>=4.2,<5
-qrcode[pil]==8.1
-Pillow>=11.0
-python-dotenv==1.1.0
+
 chromadb==1.0.15
 httpx==0.28.1
+
+python-dotenv==1.1.0
+qrcode[pil]==8.1
+reportlab==4.2.10
+Pillow==11.2.1
