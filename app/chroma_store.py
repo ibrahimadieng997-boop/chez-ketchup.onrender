@@ -26,19 +26,33 @@ EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "bge-m3")
 EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", os.getenv("OLLAMA_API_KEY", ""))
 
 
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+
+
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    headers = {"Content-Type": "application/json"}
-    if EMBEDDING_API_KEY:
-        headers["Authorization"] = f"Bearer {EMBEDDING_API_KEY}"
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:batchEmbedContents"
+    )
+    payload = {
+        "requests": [
+            {
+                "model": f"models/{GEMINI_MODEL}",
+                "content": {"parts": [{"text": t}]},
+                "outputDimensionality": 768,
+            }
+            for t in texts
+        ]
+    }
     r = httpx.post(
-        f"{EMBEDDING_BASE_URL}/embed",
-        json={"model": EMBEDDING_MODEL, "input": texts},
-        headers=headers,
+        url,
+        json=payload,
+        headers={"x-goog-api-key": GEMINI_API_KEY},
         timeout=120,
     )
     r.raise_for_status()
-    return r.json()["embeddings"]
-
+    return [e["values"] for e in r.json()["embeddings"]]
 
 def add_documents(ids, documents, metadatas):
     collection.upsert(
