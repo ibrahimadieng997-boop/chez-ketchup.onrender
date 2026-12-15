@@ -1,0 +1,19 @@
+CORRECTION DES BOUTONS « + AJOUTER » — CHEZ KETCHUP
+
+Remplacer uniquement le fichier static/styles.css par styles.css.
+
+Correction :
+- cartes un peu plus hautes pour éviter la coupure du contenu ;
+- description limitée à deux lignes ;
+- prix placé au-dessus du bouton ;
+- bouton « + Ajouter » sur toute la largeur de la carte ;
+- bouton conservé dans le flux normal, sans positionnement qui le ferait sortir de la carte ;
+- responsive ordinateur, tablette et téléphone ;
+- aucun changement au JavaScript, à addToCart(), au panier ou à la base SQL.
+
+Déploiement :
+git add static/styles.css
+git commit -m "Fix add buttons visibility on menu cards"
+git push origin main
+
+Après déploiement : Ctrl+F5 pour recharger le CSS.
