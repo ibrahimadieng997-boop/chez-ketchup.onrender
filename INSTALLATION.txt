@@ -1,0 +1,26 @@
+CHEZ KETCHUP — VERSION FINALE DE LA MISE EN PAGE
+
+Remplacer uniquement le fichier :
+static/styles.css
+
+Disposition :
+- Grand ordinateur : grille de 4 colonnes, 5 rangées visibles, défilement vertical pour les plats suivants.
+- Tablette : 3 colonnes.
+- Téléphone : 2 colonnes.
+- Chaque carte affiche photo, nom, description courte, prix et bouton + Ajouter entièrement visible.
+- Panier déplacé sous la grille, pleine largeur, avec une présentation noire et or.
+- Sur téléphone, le panier est organisé en une seule colonne.
+- Aucun changement JavaScript, SQL, API, ni fonction de commande.
+
+IMPORTANT :
+La vidéo montre que le site charge encore une disposition en liste (une colonne) et un panier latéral. Ce fichier ajoute des règles finales plus spécifiques pour remplacer ces anciennes règles.
+
+Déploiement :
+git add static/styles.css
+git commit -m "Apply final 4x5 menu grid and bottom cart layout"
+git push origin main
+
+Après déploiement :
+1. Attendre la fin du déploiement Render.
+2. Ouvrir le site et faire Ctrl+F5.
+3. Vérifier sur ordinateur que les 4 colonnes et le panier sous la grille apparaissent.
