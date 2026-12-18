@@ -2,6 +2,7 @@
 # Menu lu directement depuis SQLAlchemy ; réponses conversationnelles via Gemini.
 # Aucun moteur vectoriel ni modèle ML local à installer.
 
+
 fastapi==0.115.12
 uvicorn==0.34.2
 
