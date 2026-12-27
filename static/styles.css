@@ -5,9 +5,6 @@
 
 .payment-instructions{background:#272319;border:1px solid #80683f;padding:14px;color:#e8ddc9;font-size:12px;line-height:1.7}.payment-instructions img{display:block;width:190px;max-width:100%;margin:12px auto;background:#fff;padding:8px}.payment-instructions strong{color:var(--gold)}
 
-/* Défilement horizontal premium de la carte */
-.menu-carousel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0 14px}.carousel-arrows{display:flex;gap:8px}.carousel-arrows button{width:42px;height:42px;border:1px solid #8f7952;background:#171714;color:var(--gold);font-size:20px;cursor:pointer;transition:.2s}.carousel-arrows button:hover{background:var(--gold);color:#17130c}.menu-layout{align-items:start}.menu-layout>.food-grid{display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 18px;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}.menu-layout>.food-grid::-webkit-scrollbar{height:5px}.menu-layout>.food-grid::-webkit-scrollbar-thumb{background:var(--gold);border-radius:10px}.menu-layout>.food-grid .food-card{flex:0 0 calc((100% - 36px)/3);min-width:230px;scroll-snap-align:start}.menu-layout>.food-grid .food-image{height:190px}.menu-layout>.cart-panel{position:sticky;top:100px}@media(max-width:1100px){.menu-layout>.food-grid .food-card{flex-basis:calc((100% - 18px)/2)}}@media(max-width:720px){.menu-carousel-head{align-items:center}.menu-layout>.food-grid .food-card{flex-basis:min(82vw,330px)}.menu-layout>.cart-panel{position:static}.menu-layout>.food-grid{margin-right:-18px;padding-right:18px}}
-
 /* Portrait officiel du boucher — identité visuelle Chez Ketchup */
 .brand-portrait{width:64px;height:64px;flex:0 0 64px;border-radius:50%;object-fit:cover;object-position:center 28%;border:2px solid var(--gold);padding:3px;background:#17130c;box-shadow:0 0 0 4px #d5ad6222,0 8px 24px #0008}
 .hero-owner{display:flex;align-items:center;gap:18px;margin:0 0 26px;max-width:max-content}
@@ -17,8 +14,6 @@
 .hero-owner small{font-size:9px;letter-spacing:1.8px;color:#d4c8b4}
 @media(max-width:700px){.brand-portrait{width:52px;height:52px;flex-basis:52px}.hero-owner{gap:13px;margin-bottom:22px}.hero-owner img{width:92px;height:92px}.hero-owner strong{font-size:14px}.hero-owner small{font-size:8px;letter-spacing:1.2px}}
 @media(max-width:390px){.brand-portrait{width:44px;height:44px;flex-basis:44px}.hero-owner img{width:82px;height:82px}.brand{gap:9px}}
-
-
 /* --- Lisibilité premium : blanc ivoire et or plus lumineux --- */
 :root{
   --gold:#edc66f;
@@ -82,37 +77,6 @@ body{color:var(--text)}
 
 /* Récapitulatif des plats et administration intégrée */
 .checkout-order-summary{border:1px solid #80683f;background:#211f19;padding:14px;color:#fff4df;font-size:12px}.checkout-order-summary>strong{display:block;color:var(--gold2);margin-bottom:10px}.checkout-item,.checkout-summary-total{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #494337}.checkout-item b,.checkout-summary-total b{color:#ffdc8d;white-space:nowrap}.checkout-summary-total{border:0;margin-top:8px;font-size:13px}.admin-open{white-space:nowrap;padding:12px 14px}.admin-overlay{display:none;position:fixed;inset:0;z-index:100;background:#10100f;flex-direction:column}.admin-overlay.open{display:flex}.admin-overlay-head{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:8px 20px;border-bottom:1px solid #494337;background:#171613;color:#ffe3a0;letter-spacing:1px;font-size:12px}.admin-overlay iframe{border:0;width:100%;height:calc(100% - 64px);background:#10100f}.admin-overlay .btn{padding:9px 14px}@media(max-width:700px){.admin-open{font-size:10px;padding:10px}.topbar{gap:8px}.admin-overlay-head{padding:8px 12px;font-size:10px}}
-
-/* Menu horizontal automatique sans flèches */
-.menu-carousel-head{justify-content:flex-start;margin-bottom:16px}
-.menu-layout>.food-grid{display:flex;gap:20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:8px 2px 18px}
-.menu-layout>.food-grid::-webkit-scrollbar{display:none}
-.menu-layout>.food-grid .food-card{flex:0 0 clamp(250px,29%,340px);min-width:250px;scroll-snap-align:start}
-.menu-layout>.food-grid .food-image{height:220px}
-.carousel-arrows{display:none!important}
-@media(max-width:720px){
- .menu-layout>.food-grid .food-card{flex-basis:82vw;min-width:82vw}
- .menu-layout>.food-grid .food-image{height:210px}
-}
-
-
-/* CHEZ KETCHUP — AFFICHAGE VERTICAL PREMIUM DES PLATS */
-.menu-layout{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,340px)!important;align-items:start!important;gap:clamp(20px,3vw,36px)!important}
-.menu-layout>.food-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important;width:100%!important;min-width:0!important;overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;scroll-snap-type:none!important;scroll-behavior:auto!important;touch-action:auto!important;padding:0!important;margin:0!important;scrollbar-width:none!important}
-.menu-layout>.food-grid::-webkit-scrollbar{display:none!important}
-.menu-layout>.food-grid .food-card{display:grid!important;grid-template-columns:minmax(180px,34%) minmax(0,1fr)!important;align-items:stretch!important;width:100%!important;min-width:0!important;flex:initial!important;scroll-snap-align:none!important;background:linear-gradient(120deg,#211f1a 0%,#171715 100%)!important;border:1px solid rgba(213,173,98,.25)!important;border-radius:3px!important;overflow:hidden!important;box-shadow:0 10px 28px rgba(0,0,0,.18)!important;transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease!important}
-.menu-layout>.food-grid .food-card:hover{transform:translateY(-2px)!important;border-color:rgba(240,214,156,.72)!important;box-shadow:0 16px 34px rgba(0,0,0,.28)!important}
-.menu-layout>.food-grid .food-image{width:100%!important;height:100%!important;min-height:190px!important;background-position:center!important;background-size:cover!important}
-.menu-layout>.food-grid .food-info{display:flex!important;flex-direction:column!important;justify-content:center!important;padding:clamp(18px,2.5vw,30px)!important;min-width:0!important}
-.menu-layout>.food-grid .food-info h3{font-size:clamp(20px,2vw,27px)!important;line-height:1.2!important;margin-bottom:10px!important;color:#fff8eb!important}
-.menu-layout>.food-grid .food-info p{font-size:13px!important;line-height:1.75!important;min-height:0!important;margin-bottom:20px!important;color:#c8c0b3!important}
-.menu-layout>.food-grid .food-bottom{margin-top:auto!important;gap:15px!important}
-.menu-layout>.food-grid .price{font-size:clamp(15px,1.5vw,19px)!important;color:#f0d18b!important}
-.menu-layout>.cart-panel{position:sticky!important;top:100px!important;align-self:start!important;border-color:rgba(213,173,98,.35)!important;box-shadow:0 14px 34px rgba(0,0,0,.2)!important}
-@media(max-width:1050px){.menu-layout{grid-template-columns:minmax(0,1fr) 280px!important;gap:18px!important}.menu-layout>.food-grid .food-card{grid-template-columns:minmax(150px,32%) minmax(0,1fr)!important}}
-@media(max-width:760px){.menu-layout{grid-template-columns:minmax(0,1fr)!important;gap:22px!important}.menu-layout>.food-grid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}.menu-layout>.food-grid .food-card{grid-template-columns:minmax(112px,38%) minmax(0,1fr)!important;min-height:150px!important}.menu-layout>.food-grid .food-image{min-height:150px!important;height:100%!important}.menu-layout>.food-grid .food-info{padding:14px!important}.menu-layout>.food-grid .food-info h3{font-size:18px!important}.menu-layout>.food-grid .food-info p{font-size:11px!important;line-height:1.55!important;margin-bottom:12px!important}.menu-layout>.food-grid .price{font-size:14px!important}.menu-layout>.food-grid .add-btn{width:34px!important;height:34px!important;flex:0 0 34px!important}.menu-layout>.cart-panel{position:static!important;width:100%!important}.filters{overflow-x:auto!important;max-width:100%!important;padding-bottom:6px!important;white-space:nowrap!important;-webkit-overflow-scrolling:touch!important}}
-@media(max-width:390px){.menu-layout>.food-grid .food-card{grid-template-columns:108px minmax(0,1fr)!important}.menu-layout>.food-grid .food-info{padding:11px!important}.menu-layout>.food-grid .food-info h3{font-size:16px!important}}
-
 /* ==========================================================
    CHEZ KETCHUP — CONTRASTE RENFORCÉ OR VIF & BLANC PUR
    Palette inspirée de la référence fournie par l'utilisateur.
@@ -232,488 +196,37 @@ button.btn-primary{
   border-color:rgba(255,212,0,.42) !important;
 }
 
+
 /* ==========================================================
-   CHEZ KETCHUP — CORRECTION FINALE DES CARTES ET IMAGES
-   Priorité aux règles ci-dessous pour éviter les conflits
-   avec les anciennes règles de mise en page.
+   CHEZ KETCHUP — MISE EN PAGE UNIQUE ET DÉFINITIVE DU MENU
+   Catalogue : 4 colonnes desktop, 3 tablette, 2 mobile.
+   Panier : sous le catalogue.
+   Actions : Ajouter + Valider ma commande.
    ========================================================== */
 
 .menu-layout {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) 320px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     gap: 28px !important;
-    align-items: start !important;
+    width: 100% !important;
+    max-width: 100% !important;
 }
 
+/* Grille du catalogue : défilement naturel de la page */
+#foodGrid.food-grid,
+.menu-layout > #foodGrid,
 .menu-layout > .food-grid {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
+    align-items: stretch !important;
+    align-content: start !important;
     gap: 18px !important;
     width: 100% !important;
-    min-width: 0 !important;
-    overflow: visible !important;
-    overflow-x: visible !important;
-    overflow-y: visible !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    scroll-snap-type: none !important;
-    touch-action: auto !important;
-}
-
-.menu-layout > .food-grid > .food-card {
-    display: grid !important;
-    grid-template-columns: minmax(180px, 34%) minmax(0, 1fr) !important;
-    align-items: stretch !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 190px !important;
-    overflow: hidden !important;
-    position: relative !important;
-    border: 1px solid rgba(255, 212, 0, .35) !important;
-    border-radius: 5px !important;
-    background: #171715 !important;
-}
-
-.menu-layout > .food-grid .food-image {
-    position: relative !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-height: 190px !important;
-    max-height: 240px !important;
-    overflow: hidden !important;
-    background-position: center !important;
-    background-size: cover !important;
-}
-
-.menu-layout > .food-grid .food-image img {
-    position: absolute !important;
-    inset: 0 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
     max-width: 100% !important;
-    max-height: 100% !important;
-    object-fit: cover !important;
-    object-position: center !important;
-}
-
-.menu-layout > .food-grid .food-category {
-    position: absolute !important;
-    z-index: 3 !important;
-    top: 12px !important;
-    left: 12px !important;
-}
-
-.menu-layout > .food-grid .food-info {
-    position: relative !important;
-    z-index: 2 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
     min-width: 0 !important;
-    padding: 22px !important;
-    background: #171715 !important;
-}
-
-.menu-layout > .food-grid .food-info h3 {
-    color: #fff !important;
-    font-size: clamp(18px, 2vw, 25px) !important;
-    line-height: 1.3 !important;
-    margin: 0 0 10px !important;
-    overflow-wrap: anywhere !important;
-}
-
-.menu-layout > .food-grid .food-info p {
-    color: #f0f0f0 !important;
-    font-size: 12px !important;
-    line-height: 1.7 !important;
-    min-height: 0 !important;
-    margin: 0 0 16px !important;
-    overflow-wrap: anywhere !important;
-}
-
-.menu-layout > .food-grid .food-bottom {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 12px !important;
-    margin-top: auto !important;
-}
-
-.menu-layout > .food-grid .price {
-    color: #ffd400 !important;
-    font-size: 17px !important;
-    font-weight: 800 !important;
-}
-
-.menu-layout > .food-grid .add-btn {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    height: 36px !important;
-    background: #ffd400 !important;
-    color: #111 !important;
-    border: 0 !important;
-    cursor: pointer !important;
-}
-
-.menu-layout > .cart-panel {
-    position: sticky !important;
-    top: 100px !important;
-    align-self: start !important;
-}
-
-.dish-tile {
-    flex: 0 0 260px !important;
-    width: 260px !important;
-    overflow: hidden !important;
-}
-
-.dish-tile img {
-    position: static !important;
-    display: block !important;
-    width: 100% !important;
-    height: 168px !important;
-    max-width: 100% !important;
-    object-fit: cover !important;
-}
-
-@media (max-width: 950px) {
-    .menu-layout {
-        grid-template-columns: minmax(0, 1fr) 280px !important;
-        gap: 18px !important;
-    }
-
-    .menu-layout > .food-grid .food-card {
-        grid-template-columns: minmax(145px, 35%) minmax(0, 1fr) !important;
-    }
-}
-
-@media (max-width: 760px) {
-    .menu-layout {
-        grid-template-columns: minmax(0, 1fr) !important;
-    }
-
-    .menu-layout > .food-grid .food-card {
-        grid-template-columns: minmax(110px, 38%) minmax(0, 1fr) !important;
-        min-height: 155px !important;
-    }
-
-    .menu-layout > .food-grid .food-image {
-        min-height: 155px !important;
-        max-height: 190px !important;
-    }
-
-    .menu-layout > .food-grid .food-info {
-        padding: 13px !important;
-    }
-
-    .menu-layout > .food-grid .food-info h3 {
-        font-size: 17px !important;
-    }
-
-    .menu-layout > .food-grid .food-info p {
-        font-size: 11px !important;
-        line-height: 1.5 !important;
-    }
-
-    .menu-layout > .cart-panel {
-        position: static !important;
-        width: 100% !important;
-    }
-
-    .dish-tile {
-        flex-basis: 220px !important;
-        width: 220px !important;
-    }
-
-    .dish-tile img {
-        height: 145px !important;
-    }
-}
-
-@media (max-width: 390px) {
-    .menu-layout > .food-grid .food-card {
-        grid-template-columns: 105px minmax(0, 1fr) !important;
-    }
-
-    .menu-layout > .food-grid .food-info {
-        padding: 10px !important;
-    }
-
-    .menu-layout > .food-grid .food-info h3 {
-        font-size: 15px !important;
-    }
-
-    .menu-layout > .food-grid .food-info p {
-        font-size: 10px !important;
-    }
-}
-
-
-
-/* ==========================================================
-   CHEZ KETCHUP — DISPOSITION FINALE VALIDÉE
-   DESKTOP : 4 COLONNES × 5 RANGÉES VISIBLES
-   PANIER : SOUS LE CATALOGUE, PLEINE LARGEUR
-   ========================================================== */
-
-/* Le conteneur principal ne doit plus réserver une colonne au panier. */
-body .menu-layout{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  justify-content:flex-start!important;
-  gap:30px!important;
-  width:100%!important;
-  max-width:none!important;
-}
-
-/* Grille du catalogue : 4 cartes par rangée sur ordinateur. */
-body .menu-layout > #foodGrid,
-body .menu-layout > .food-grid,
-body #foodGrid.food-grid{
-  order:1!important;
-  display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  grid-auto-flow:row!important;
-  grid-auto-rows:290px!important;
-  align-items:stretch!important;
-  align-content:start!important;
-  gap:16px!important;
-  width:100%!important;
-  max-width:none!important;
-  min-width:0!important;
-  max-height:calc(5 * 290px + 4 * 16px)!important;
-  overflow-x:hidden!important;
-  overflow-y:auto!important;
-  padding:6px 10px 14px 2px!important;
-  margin:0!important;
-  scroll-behavior:smooth!important;
-  scrollbar-width:thin!important;
-  scrollbar-color:#e9bd42 #211f19!important;
-  overscroll-behavior:contain!important;
-}
-body .menu-layout > #foodGrid::-webkit-scrollbar,
-body .menu-layout > .food-grid::-webkit-scrollbar{width:8px!important}
-body .menu-layout > #foodGrid::-webkit-scrollbar-thumb,
-body .menu-layout > .food-grid::-webkit-scrollbar-thumb{background:#e9bd42!important;border-radius:10px!important}
-
-/* Carte verticale compacte : tout le contenu tient dans sa carte. */
-body #foodGrid .food-card{
-  display:flex!important;
-  flex-direction:column!important;
-  align-self:stretch!important;
-  width:100%!important;
-  height:290px!important;
-  min-width:0!important;
-  min-height:0!important;
-  margin:0!important;
-  overflow:hidden!important;
-  border:1px solid rgba(233,189,66,.48)!important;
-  border-radius:12px!important;
-  background:linear-gradient(160deg,#211f19,#151410)!important;
-  box-shadow:0 8px 20px rgba(0,0,0,.2)!important;
-}
-body #foodGrid .food-image{
-  position:relative!important;
-  display:block!important;
-  flex:0 0 126px!important;
-  width:100%!important;
-  height:126px!important;
-  min-height:126px!important;
-  max-height:126px!important;
-  overflow:hidden!important;
-}
-body #foodGrid .food-image img{
-  position:absolute!important;
-  inset:0!important;
-  display:block!important;
-  width:100%!important;
-  height:100%!important;
-  object-fit:cover!important;
-}
-body #foodGrid .food-info{
-  box-sizing:border-box!important;
-  display:flex!important;
-  flex:1 1 auto!important;
-  flex-direction:column!important;
-  justify-content:flex-start!important;
-  align-items:stretch!important;
-  gap:6px!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:0!important;
-  padding:11px 12px 12px!important;
-  overflow:hidden!important;
-}
-body #foodGrid .food-info h3{
-  display:-webkit-box!important;
-  -webkit-box-orient:vertical!important;
-  -webkit-line-clamp:2!important;
-  overflow:hidden!important;
-  margin:0!important;
-  color:#fff8eb!important;
-  font-size:clamp(14px,1.05vw,18px)!important;
-  line-height:1.2!important;
-}
-body #foodGrid .food-info p{
-  display:-webkit-box!important;
-  -webkit-box-orient:vertical!important;
-  -webkit-line-clamp:2!important;
-  overflow:hidden!important;
-  flex:0 1 auto!important;
-  max-height:2.8em!important;
-  min-height:0!important;
-  margin:0!important;
-  color:#cfc8bb!important;
-  font-size:11px!important;
-  line-height:1.4!important;
-}
-body #foodGrid .food-bottom{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  justify-content:flex-end!important;
-  gap:7px!important;
-  flex:0 0 auto!important;
-  width:100%!important;
-  margin-top:auto!important;
-  padding-top:4px!important;
-}
-body #foodGrid .food-bottom .price{
-  display:block!important;
-  width:100%!important;
-  margin:0!important;
-  color:#f5ca42!important;
-  font-size:13px!important;
-  font-weight:800!important;
-  line-height:1.2!important;
-  white-space:nowrap!important;
-}
-body #foodGrid .food-bottom .add-btn{
-  position:static!important;
-  display:flex!important;
-  flex:0 0 34px!important;
-  align-items:center!important;
-  justify-content:center!important;
-  box-sizing:border-box!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  height:34px!important;
-  min-height:34px!important;
-  margin:0!important;
-  padding:0 10px!important;
-  border:1px solid #f5ca42!important;
-  border-radius:7px!important;
-  background:#f5ca42!important;
-  color:#17130a!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  line-height:1!important;
-  white-space:nowrap!important;
-  opacity:1!important;
-  visibility:visible!important;
-  transform:none!important;
-}
-
-/* Le panier devient un bloc sous la grille, jamais une colonne latérale. */
-body .menu-layout > .cart-panel{
-  order:2!important;
-  position:relative!important;
-  inset:auto!important;
-  top:auto!important;
-  float:none!important;
-  clear:both!important;
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(280px,390px)!important;
-  align-items:center!important;
-  gap:22px 34px!important;
-  width:100%!important;
-  max-width:none!important;
-  min-width:0!important;
-  margin:0!important;
-  padding:clamp(20px,3vw,34px)!important;
-  border:1px solid rgba(233,189,66,.65)!important;
-  border-radius:16px!important;
-  background:linear-gradient(125deg,#1c1a13,#242014 55%,#17150f)!important;
-  box-shadow:0 14px 38px rgba(0,0,0,.3),0 0 22px rgba(233,189,66,.08)!important;
-}
-body .menu-layout > .cart-panel h2{
-  color:#fff8eb!important;
-}
-body .menu-layout > .cart-panel .cart-items,
-body .menu-layout > .cart-panel #cartItems{
-  min-width:0!important;
-}
-body .menu-layout > .cart-panel .cart-total,
-body .menu-layout > .cart-panel .cart-summary{
-  min-width:0!important;
-}
-
-/* Tablette : 3 colonnes et panier en dessous. */
-@media(max-width:1100px){
-  body .menu-layout > #foodGrid,
-  body .menu-layout > .food-grid,
-  body #foodGrid.food-grid{
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-    grid-auto-rows:282px!important;
-    max-height:calc(5 * 282px + 4 * 14px)!important;
-  }
-  body #foodGrid .food-card{height:282px!important}
-  body #foodGrid .food-image{flex-basis:118px!important;height:118px!important;min-height:118px!important;max-height:118px!important}
-}
-
-/* Téléphone : 2 colonnes, panier empilé et lisible. */
-@media(max-width:680px){
-  body .menu-layout{gap:20px!important}
-  body .menu-layout > #foodGrid,
-  body .menu-layout > .food-grid,
-  body #foodGrid.food-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:276px!important;
-    max-height:calc(5 * 276px + 4 * 11px)!important;
-    gap:11px!important;
-    padding-right:4px!important;
-  }
-  body #foodGrid .food-card{height:276px!important}
-  body #foodGrid .food-image{flex-basis:108px!important;height:108px!important;min-height:108px!important;max-height:108px!important}
-  body #foodGrid .food-info{padding:9px 9px 10px!important;gap:5px!important}
-  body #foodGrid .food-info h3{font-size:14px!important}
-  body #foodGrid .food-info p{font-size:10px!important}
-  body #foodGrid .food-bottom .price{font-size:11px!important}
-  body #foodGrid .food-bottom .add-btn{height:32px!important;min-height:32px!important;flex-basis:32px!important;font-size:11px!important}
-  body .menu-layout > .cart-panel{
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    gap:16px!important;
-    width:100%!important;
-    padding:18px!important;
-  }
-}
-
-/* ================================================================
-   CHEZ KETCHUP — CARTES DE COMMANDE DIRECTE
-   Ajouté pour les deux actions sur chaque fiche produit.
-   ================================================================ */
-
-.menu-layout {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 30px !important;
-}
-
-#foodGrid.food-grid {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    align-items: stretch !important;
-    gap: 22px !important;
-    width: 100% !important;
-    max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -721,48 +234,56 @@ body .menu-layout > .cart-panel .cart-summary{
     overflow-y: visible !important;
     padding: 4px 2px 8px !important;
     margin: 0 !important;
-    scrollbar-width: none !important;
+    scroll-snap-type: none !important;
+    touch-action: auto !important;
+    scrollbar-width: auto !important;
 }
 
-#foodGrid.food-grid::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-}
-
+/* Carte produit */
 #foodGrid .food-card {
     display: flex !important;
     flex-direction: column !important;
+    align-self: stretch !important;
+    width: 100% !important;
     min-width: 0 !important;
-    min-height: 390px !important;
+    min-height: 350px !important;
     height: 100% !important;
+    margin: 0 !important;
     overflow: hidden !important;
-    border: 1px solid rgba(213, 173, 98, .35) !important;
-    border-radius: 14px !important;
-    background: linear-gradient(155deg, #211f1a 0%, #171715 72%) !important;
+    border: 1px solid rgba(255, 212, 0, .42) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(155deg, #211f19 0%, #15130d 100%) !important;
     box-shadow: 0 9px 26px rgba(0, 0, 0, .24) !important;
     transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease !important;
 }
 
 #foodGrid .food-card:hover {
     transform: translateY(-4px) !important;
-    border-color: var(--gold) !important;
+    border-color: #FFD400 !important;
     box-shadow: 0 15px 32px rgba(0, 0, 0, .34) !important;
 }
 
+/* Image */
 #foodGrid .food-image {
-    flex: 0 0 165px !important;
-    height: 165px !important;
-    min-height: 165px !important;
     position: relative !important;
+    display: block !important;
+    flex: 0 0 150px !important;
+    width: 100% !important;
+    height: 150px !important;
+    min-height: 150px !important;
+    max-height: 150px !important;
     overflow: hidden !important;
-    background-color: #292720 !important;
+    background: #292720 center / cover no-repeat !important;
 }
 
 #foodGrid .food-image img {
+    position: absolute !important;
+    inset: 0 !important;
     display: block !important;
     width: 100% !important;
     height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
     object-fit: cover !important;
     object-position: center !important;
     transition: transform .35s ease !important;
@@ -772,198 +293,246 @@ body .menu-layout > .cart-panel .cart-summary{
     transform: scale(1.045) !important;
 }
 
+#foodGrid .food-category {
+    position: absolute !important;
+    z-index: 2 !important;
+    top: 11px !important;
+    left: 11px !important;
+}
+
+/* Informations du plat */
 #foodGrid .food-info {
+    box-sizing: border-box !important;
     display: flex !important;
     flex: 1 1 auto !important;
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 9px !important;
+    gap: 8px !important;
+    width: 100% !important;
     min-width: 0 !important;
-    padding: 15px !important;
+    min-height: 0 !important;
+    padding: 14px !important;
+    overflow: hidden !important;
 }
 
 #foodGrid .food-info h3 {
-    color: var(--text, #f5f0e7) !important;
-    font: 700 19px/1.25 'Playfair Display', serif !important;
-    margin: 0 !important;
-}
-
-#foodGrid .food-info p {
-    color: var(--muted, #aaa49a) !important;
-    font-size: 12px !important;
-    line-height: 1.55 !important;
-    min-height: 38px !important;
-    margin: 0 !important;
     display: -webkit-box !important;
     -webkit-box-orient: vertical !important;
     -webkit-line-clamp: 2 !important;
     overflow: hidden !important;
+    margin: 0 !important;
+    color: #FFFFFF !important;
+    font: 700 18px/1.25 'Playfair Display', serif !important;
 }
 
+#foodGrid .food-info p {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    overflow: hidden !important;
+    min-height: 0 !important;
+    max-height: 3em !important;
+    margin: 0 !important;
+    color: #F0F0F0 !important;
+    font-size: 11px !important;
+    line-height: 1.5 !important;
+}
+
+/* Prix et zone des boutons */
 #foodGrid .food-bottom {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
     justify-content: flex-end !important;
-    gap: 11px !important;
+    gap: 10px !important;
+    width: 100% !important;
     margin-top: auto !important;
     padding-top: 5px !important;
 }
 
 #foodGrid .food-bottom .price {
     display: block !important;
-    color: var(--gold, #d5ad62) !important;
-    font-size: 17px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    color: #FFD400 !important;
+    font-size: 15px !important;
     font-weight: 800 !important;
     line-height: 1.2 !important;
+    white-space: nowrap !important;
 }
 
 #foodGrid .food-actions {
     display: grid !important;
     grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) !important;
     align-items: stretch !important;
-    gap: 8px !important;
+    gap: 7px !important;
     width: 100% !important;
+    min-width: 0 !important;
 }
 
 #foodGrid .food-actions button {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 5px !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
     min-width: 0 !important;
-    min-height: 43px !important;
-    padding: 9px 8px !important;
-    border-radius: 8px !important;
+    min-height: 42px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 7px 5px !important;
+    border-radius: 7px !important;
     font-family: 'DM Sans', sans-serif !important;
-    font-size: 12px !important;
+    font-size: 10px !important;
     font-weight: 800 !important;
-    line-height: 1.15 !important;
-    white-space: normal !important;
+    line-height: 1.2 !important;
     text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
     cursor: pointer !important;
-    transition: background .2s ease, color .2s ease, transform .2s ease, border-color .2s ease !important;
+    transition: background .2s ease, color .2s ease, transform .2s ease !important;
 }
 
 #foodGrid .food-actions .add-btn {
-    width: 100% !important;
-    height: auto !important;
-    background: #2b281f !important;
-    border: 1px solid rgba(213, 173, 98, .65) !important;
-    color: var(--gold2, #f0d69c) !important;
-    font-size: 12px !important;
+    background: #29261e !important;
+    border: 1px solid #FFD400 !important;
+    color: #FFD400 !important;
 }
 
 #foodGrid .food-actions .add-btn:hover {
-    background: var(--gold, #d5ad62) !important;
+    background: #FFD400 !important;
     color: #17130c !important;
 }
 
 #foodGrid .food-actions .checkout-card-btn {
-    width: 100% !important;
-    background: var(--gold, #d5ad62) !important;
-    border: 1px solid var(--gold, #d5ad62) !important;
-    color: #17130c !important;
+    background: #FFD400 !important;
+    border: 1px solid #FFD400 !important;
+    color: #111111 !important;
 }
 
 #foodGrid .food-actions .checkout-card-btn:hover {
-    background: var(--gold2, #f0d69c) !important;
-    border-color: var(--gold2, #f0d69c) !important;
+    background: #FFE45C !important;
+    border-color: #FFE45C !important;
+    color: #000000 !important;
     transform: translateY(-1px) !important;
 }
 
 #foodGrid .food-actions button:focus-visible,
 #checkoutBtn:focus-visible {
-    outline: 3px solid rgba(240, 214, 156, .75) !important;
+    outline: 3px solid rgba(255, 212, 0, .75) !important;
     outline-offset: 3px !important;
 }
 
-#foodGrid .food-actions button:disabled {
-    opacity: .6 !important;
-    cursor: not-allowed !important;
-}
-
-/* Le panier général reste disponible sous les cartes. */
+/* Panier sous le catalogue */
 .menu-layout > .cart-panel {
-    position: relative !important;
-    top: auto !important;
+    position: static !important;
+    inset: auto !important;
+    order: 2 !important;
+    align-self: stretch !important;
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
+    border: 1px solid rgba(255, 212, 0, .5) !important;
+    border-radius: 14px !important;
 }
 
-/* La grille ne défile plus dans un cadre : défilement naturel de la page. */
-.menu-carousel-head {
-    margin-bottom: 14px !important;
-}
-
-@media (max-width: 1100px) {
-    #foodGrid.food-grid {
+/* Tablette */
+@media (max-width: 1050px) {
+    #foodGrid.food-grid,
+    .menu-layout > #foodGrid,
+    .menu-layout > .food-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 18px !important;
-    }
-}
-
-@media (max-width: 720px) {
-    #foodGrid.food-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 13px !important;
+        gap: 15px !important;
     }
 
     #foodGrid .food-card {
-        min-height: 365px !important;
+        min-height: 340px !important;
     }
 
     #foodGrid .food-image {
         flex-basis: 135px !important;
         height: 135px !important;
         min-height: 135px !important;
+        max-height: 135px !important;
+    }
+}
+
+/* Téléphone */
+@media (max-width: 700px) {
+    .menu-layout {
+        gap: 20px !important;
+    }
+
+    #foodGrid.food-grid,
+    .menu-layout > #foodGrid,
+    .menu-layout > .food-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+    }
+
+    #foodGrid .food-card {
+        min-height: 340px !important;
+    }
+
+    #foodGrid .food-image {
+        flex-basis: 118px !important;
+        height: 118px !important;
+        min-height: 118px !important;
+        max-height: 118px !important;
     }
 
     #foodGrid .food-info {
-        padding: 11px !important;
-        gap: 8px !important;
+        gap: 7px !important;
+        padding: 10px !important;
     }
 
     #foodGrid .food-info h3 {
-        font-size: 16px !important;
+        font-size: 15px !important;
     }
 
     #foodGrid .food-info p {
-        font-size: 11px !important;
-        min-height: 34px !important;
+        font-size: 10px !important;
     }
 
     #foodGrid .food-bottom .price {
-        font-size: 14px !important;
+        font-size: 13px !important;
     }
 
     #foodGrid .food-actions {
-        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) !important;
+        grid-template-columns: minmax(0, 1fr) !important;
         gap: 6px !important;
     }
 
     #foodGrid .food-actions button {
-        min-height: 46px !important;
-        padding: 6px 4px !important;
-        font-size: 9px !important;
-        line-height: 1.15 !important;
+        min-height: 35px !important;
+        font-size: 10px !important;
+        padding: 6px 5px !important;
+    }
+
+    .menu-layout > .cart-panel {
+        position: static !important;
+        width: 100% !important;
     }
 }
 
-@media (max-width: 380px) {
-    #foodGrid.food-grid {
+/* Très petits téléphones */
+@media (max-width: 390px) {
+    #foodGrid.food-grid,
+    .menu-layout > #foodGrid,
+    .menu-layout > .food-grid {
         gap: 9px !important;
     }
 
     #foodGrid .food-card {
-        min-height: 350px !important;
+        min-height: 325px !important;
     }
 
     #foodGrid .food-image {
-        flex-basis: 115px !important;
-        height: 115px !important;
-        min-height: 115px !important;
+        flex-basis: 105px !important;
+        height: 105px !important;
+        min-height: 105px !important;
+        max-height: 105px !important;
     }
 
     #foodGrid .food-info {
@@ -974,4 +543,3 @@ body .menu-layout > .cart-panel .cart-summary{
         font-size: 14px !important;
     }
 }
-
